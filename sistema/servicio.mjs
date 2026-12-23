@@ -152,6 +152,8 @@ export function compactar(arbol) {
   return sal.join('\n');
 }
 
+// Lo que ya han anotado los demás, para que nadie gaste en repetirlo. El validador no lo ve: a él no le dicen quién ni cómo.
+const anotadosPorOtros = (p, agente, desde = 0) => p.estado.hallazgos.slice(desde).filter((h) => h.agente !== agente && h.estado !== 'retirado').map((h) => `- ${h.id}: ${h.titulo}`).join('\n');
 const contarSalidas = (salidas) => salidas.map((r, i) => `${i + 1}.ª: ${r.resultado}${r.paso ? ` en el paso ${r.paso}: ${r.motivo}` : ''}${r.malEscrito ? ' (el guion está mal escrito)' : ''}`).join('\n');
 const pantallaDe = (r) => (r.pantalla ? `\nAsí estaba la pantalla (${r.pantalla.url}):\n${recortar(compactar(r.pantalla.arbol), 2500)}` : '');
 const pista = (agente) => `node ${new URL('t.mjs', AQUI).pathname} <orden> <pasada> ${agente}`;
@@ -161,6 +163,7 @@ const OBRAS = {
     const archivo = new URL(`papeles/${papelDe(agente)}.md`, AQUI), parte = p.conf.partes?.[agente];
     let t = readFileSync(archivo, 'utf8').replaceAll('{{descripcion}}', p.conf.descripcion).replaceAll('{{acciones}}', String(p.topeDe(agente).quedan())).replaceAll('{{orden}}', pista(agente).replace('<pasada>', p.conf.id));
     if (parte) t = t.replaceAll('{{parte}}', readFileSync(new URL(`papeles/partes/${parte}.md`, AQUI), 'utf8'));
+    t = t.replaceAll('{{anotados}}', anotadosPorOtros(p, agente) || '(nada todavía)');
     return t.replaceAll('{{mapa}}', p.estado.mapa ? JSON.stringify(p.estado.mapa, null, 1) : '(todavía no hay mapa)');
   },
   ayuda: () => readFileSync(new URL('papeles/ayuda.md', AQUI), 'utf8'),
@@ -191,7 +194,8 @@ const OBRAS = {
     let r;
     try { [r] = await p.probarGuion(agente, h.guion, 1, `${p.dir}/capturas/${id}.png`); } catch (e) { if (!(e instanceof Limite)) throw e; p.guardar(); return `${id} anotado sin probar el guion: ${e.message}`; }
     hueco.alAnotar = { resultado: r.resultado, paso: r.paso, motivo: r.motivo }; p.guardar();
-    return r.resultado === 'pasa' ? `${id} anotado, pero su guion PASA: así no demuestra nada. Corrígelo con «corregir» o retíralo.` : `${id} anotado. El guion ${r.resultado === 'falla' ? 'falla' : 'no se puede completar'} en el paso ${r.paso}: ${r.motivo}. Te quedan ${p.topeDe(agente).quedan()} acciones.`;
+    const desde = (p.contado ??= {})[agente] ?? 0, otros = papelDe(agente) === 'rompedor' ? anotadosPorOtros(p, agente, desde) : ''; p.contado[agente] = p.estado.hallazgos.length;
+    return `${r.resultado === 'pasa' ? `${id} anotado, pero su guion PASA: así no demuestra nada. Corrígelo con «corregir» o retíralo.` : `${id} anotado. El guion ${r.resultado === 'falla' ? 'falla' : 'no se puede completar'} en el paso ${r.paso}: ${r.motivo}. Te quedan ${p.topeDe(agente).quedan()} acciones.`}${otros ? `\nYa anotado por otros:\n${otros}` : ''}`;
   },
   async mapa(p, _, { pantallas, reglas = [], promesas = [], cuentas = [] }) {
     if (!Array.isArray(pantallas) || !pantallas.length) throw new Pedido('manda «pantallas»');
@@ -210,10 +214,13 @@ const OBRAS = {
     const l = p.estado.hallazgos.filter((h) => PENDIENTE.has(h.estado));
     return l.length ? l.map((h) => JSON.stringify({ id: h.id, esperado: h.esperado, gravedad: h.gravedad, guion: h.guion })).join('\n') : 'no hay nada pendiente';
   },
-  async probar_hallazgo(p, agente, { id, veces = 3 }) {
-    const h = buscar(p, id), r = await p.probarGuion(agente, h.guion, Math.min(3, Math.max(1, veces)), `${p.dir}/capturas/${id}.png`);
-    h.pruebas = [...(h.pruebas ?? []), ...r.map((x) => ({ resultado: x.resultado, paso: x.paso, motivo: x.motivo }))]; p.guardar();
-    return `${contarSalidas(r)}${pantallaDe(r.find((x) => x.resultado !== 'pasa') ?? r[0])}\nQuedan ${p.topeDe(agente).quedan()} acciones.`;
+  // Tres veces desde cero. La que se hizo al anotarlo, con este mismo guion y también desde cero, es la primera.
+  async probar_hallazgo(p, agente, { id }) {
+    const h = buscar(p, id);
+    h.pruebas = h.pruebas?.length ? h.pruebas : h.alAnotar ? [h.alAnotar] : [];
+    const r = await p.probarGuion(agente, h.guion, Math.max(1, 3 - h.pruebas.length), `${p.dir}/capturas/${id}.png`);
+    h.pruebas.push(...r.map((x) => ({ resultado: x.resultado, paso: x.paso, motivo: x.motivo }))); p.guardar();
+    return `${contarSalidas(h.pruebas)}${pantallaDe(r.find((x) => x.resultado !== 'pasa') ?? r[0])}\nQuedan ${p.topeDe(agente).quedan()} acciones.`;
   },
   veredicto(p, agente, { id, veredicto, motivo, gravedad }) {
     const h = buscar(p, id);
@@ -235,7 +242,7 @@ const OBRAS = {
     if (retirar) { h.estado = 'retirado'; h.historia.push({ agente, retirado: motivo ?? '' }); p.guardar(); return `${id} retirado`; }
     const [r] = await p.probarGuion(agente, guion ?? h.guion, 1, `${p.dir}/capturas/${id}.png`);
     if (h.estado === 'devuelto') { h.estado = 'corregido'; h.ronda++; }      // vuelve al validador: es la segunda ronda
-    Object.assign(h, { guion: guion ?? h.guion, esperado: esperado ?? h.esperado, ocurrido: ocurrido ?? h.ocurrido, pruebas: [] }); p.guardar();
+    Object.assign(h, { guion: guion ?? h.guion, esperado: esperado ?? h.esperado, ocurrido: ocurrido ?? h.ocurrido, pruebas: [], alAnotar: { resultado: r.resultado, paso: r.paso, motivo: r.motivo } }); p.guardar();
     return `${id}: el guion ${r.resultado}${r.paso ? ` en el paso ${r.paso}: ${r.motivo}` : ''}`;
   },
   confirmados(p) {

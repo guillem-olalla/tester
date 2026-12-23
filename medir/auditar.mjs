@@ -1,12 +1,15 @@
 // Revisa lo que ha hecho de verdad cada agente de una pasada, leyendo el registro que Claude Code guarda de cada
 // subagente. Si alguno ha usado algo que no sea su única herramienta (o Read sobre las capturas de su pasada), la pasada
-// queda anulada: pudo ver el banco. También suma sus tokens y su tiempo.
+// queda anulada: pudo ver el banco. Lo mismo si Claude Code le ha enseñado por su cuenta, al arrancar o
+// después, un texto de este repo que cuente que hay un banco. También suma sus tokens y su tiempo; un hueco de más de diez minutos sin que nadie haga nada es una
+// pausa (se acabó el uso, se reinició la máquina) y no cuenta.
 //   node medir/auditar.mjs <carpeta subagents de la sesión> [pasada …]
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ORDENES } from '../sistema/servicio.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
+export const DELATA = /\bbanco\b|\btrampas?\b|\bcorrector\b|a propósito|\bfichas?\b|\bmediciones\b/i;  // lo que un agente medido no puede saber
 const INOFENSIVAS = new Set(['SubagentHandback', 'ToolSearch']);  // entregar la respuesta y cargar la ficha de una herramienta
 
 // Una orden de Bash vale si solo hay llamadas a t.mjs de esta pasada y este agente, con el JSON entre comillas ('FIN').
@@ -22,6 +25,12 @@ export function ordenPermitida(orden, pasada, agente) {
   return hay > 0;
 }
 
+export function minutosActivos(horas, pausa = 600000) {
+  const h = [...horas].sort((a, b) => a - b); let ms = 0;
+  for (let i = 1; i < h.length; i++) if (h[i] - h[i - 1] <= pausa) ms += h[i] - h[i - 1];
+  return Math.round(ms / 6000) / 10;
+}
+
 export function auditarAgente(texto) {
   const lineas = texto.split('\n').filter(Boolean).map((l) => JSON.parse(l)), primera = lineas.find((l) => l.type === 'user')?.message?.content;
   const pedido = typeof primera === 'string' ? primera : (primera ?? []).map((c) => c.text ?? '').join('');
@@ -30,6 +39,8 @@ export function auditarAgente(texto) {
   const [, pasada, agente] = m, fuera = [], uso = new Map(); let llamadas = 0;
   if (!ORDENES[agente.replace(/-.*$/, '')]) fuera.push(`papel desconocido: ${agente}`);
   for (const l of lineas) {
+    const nota = l.attachment, vistos = nota?.type === 'nested_memory' ? [nota] : nota?.type === 'instructions' ? nota.files ?? [] : [];
+    for (const v of vistos) if (v.path?.startsWith(RAIZ) && DELATA.test(String(v.content?.content ?? v.content ?? ''))) fuera.push(`ha visto ${v.path.slice(RAIZ.length)}`);
     if (l.type !== 'assistant') continue;
     if (l.message.usage) uso.set(l.message.id ?? l.uuid, l.message.usage);      // un mensaje sale en varias líneas: vale la última
     for (const c of l.message.content ?? []) {
@@ -42,7 +53,7 @@ export function auditarAgente(texto) {
     }
   }
   const suma = (k) => [...uso.values()].reduce((a, u) => a + (u[k] ?? 0), 0), horas = lineas.map((l) => Date.parse(l.timestamp)).filter(Boolean);
-  return { pasada, agente, llamadas, fuera, tokens: { nuevos: suma('input_tokens') + suma('cache_creation_input_tokens'), salida: suma('output_tokens'), releidos: suma('cache_read_input_tokens') }, desde: Math.min(...horas), hasta: Math.max(...horas) };
+  return { pasada, agente, llamadas, fuera, tokens: { nuevos: suma('input_tokens') + suma('cache_creation_input_tokens'), salida: suma('output_tokens'), releidos: suma('cache_read_input_tokens') }, horas };
 }
 
 export function auditar(carpeta, pasadas) {
@@ -50,12 +61,12 @@ export function auditar(carpeta, pasadas) {
   for (const f of readdirSync(carpeta).filter((x) => x.endsWith('.jsonl'))) {
     const a = auditarAgente(readFileSync(`${carpeta}/${f}`, 'utf8'));
     if (!a || (pasadas?.length && !pasadas.includes(a.pasada))) continue;
-    const p = (salida[a.pasada] ??= { agentes: {}, fuera: [], tokens: { nuevos: 0, salida: 0, releidos: 0 }, desde: Infinity, hasta: 0 });
+    const p = (salida[a.pasada] ??= { agentes: {}, fuera: [], tokens: { nuevos: 0, salida: 0, releidos: 0 }, horas: [] });
     p.agentes[a.agente] = { registro: f, llamadas: a.llamadas, ...a.tokens }; p.fuera.push(...a.fuera.map((x) => `${a.agente} · ${x}`));
     for (const k of Object.keys(p.tokens)) p.tokens[k] += a.tokens[k];
-    p.desde = Math.min(p.desde, a.desde); p.hasta = Math.max(p.hasta, a.hasta);
+    p.horas.push(...a.horas);
   }
-  for (const p of Object.values(salida)) { p.minutos = Math.round((p.hasta - p.desde) / 6000) / 10; p.anulada = p.fuera.length > 0; delete p.desde; delete p.hasta; }
+  for (const p of Object.values(salida)) { p.minutos = minutosActivos(p.horas); p.anulada = p.fuera.length > 0; delete p.horas; }
   return salida;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(JSON.stringify(auditar(process.argv[2], process.argv.slice(3)), null, 1));

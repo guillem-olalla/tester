@@ -48,7 +48,9 @@ test('el recorrido entero: anotar, devolver, segunda ronda obligatoria, confirma
   assert.match(await pedir('devueltos', 'rompedor-1'), /el guion pasa/); assert.match(await pedir('devueltos', 'rompedor-2'), /no te han devuelto/);
   await pedir('corregir', 'rompedor-1', { id: 'H01', guion: BUENO });
   await assert.rejects(pedir('confirmados', 'redactor'), /segunda ronda/);
-  assert.match(await pedir('probar_hallazgo', 'validador', { id: 'H01' }), /3\.ª: falla en el paso 4/);
+  const van = () => JSON.parse(readFileSync(`${dir}p-entera/estado.json`)), antes = van().gastadas.validador;
+  assert.match(await pedir('probar_hallazgo', 'validador', { id: 'H01' }), /1\.ª: falla en el paso 4[^]*3\.ª: falla en el paso 4/);
+  assert.equal(van().gastadas.validador - antes, 6, 'la primera vez es la de anotarlo: el validador gasta dos');
   await pedir('veredicto', 'validador', { id: 'H01', veredicto: 'confirma', motivo: 'no llega a 2' });
   assert.match(await pedir('confirmados', 'redactor'), /"H01"/);
   await assert.rejects(pedir('informe', 'redactor', { fallos: [] }), /faltan confirmados/);
@@ -56,6 +58,13 @@ test('el recorrido entero: anotar, devolver, segunda ronda obligatoria, confirma
   const t = readFileSync(`${dir}p-entera/informe.md`, 'utf8');
   for (const x of ['media', 'Pulsa dos veces', 'Se esperaba', 'Pasó', 'capturas/H01.png', '"pasos"', 'El móvil']) assert.ok(t.includes(x), `al informe le falta ${x}`);
   assert.ok(readFileSync(`${dir}p-entera/capturas/H01.png`).length > 1000);
+});
+
+test('cada rompedor sabe lo que ya han anotado los demás; el validador y la referencia, no', async () => {
+  const pedir = nueva('p-otros'); await pedir('anotar', 'rompedor-1', aviso);
+  assert.match(await pedir('papel', 'rompedor-2'), /H01: Salta un número/); assert.doesNotMatch(await pedir('papel', 'rompedor-1'), /H01/); assert.doesNotMatch(await pedir('papel', 'validador'), /Salta/);
+  assert.match(await pedir('anotar', 'rompedor-2', { ...aviso, titulo: 'Otro' }), /por otros:\n- H01: Salta un número$/);
+  assert.doesNotMatch(await pedir('anotar', 'rompedor-2', { ...aviso, titulo: 'Tercero' }), /H01/, 'solo lo nuevo'); assert.doesNotMatch(await pedir('anotar', 'solo', { ...aviso, titulo: 'Cuarto' }), /por otros/);
 });
 
 test('un rechazado no puede entrar en el informe', async () => {

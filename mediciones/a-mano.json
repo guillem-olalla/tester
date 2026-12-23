@@ -1,0 +1,8 @@
+{
+ "azar-1/web-2/H02": {"es": "falsa", "porque": "Mide la página de error del propio navegador sin conexión, no la aplicación."},
+ "azar-1/web-2/H03": {"es": "falsa", "porque": "Igual: la página de error del navegador."},
+ "azar-2/web-2/H04": {"es": "falsa", "porque": "Igual: la página de error del navegador."},
+ "azar-2/web-2/H05": {"es": "falsa", "porque": "Igual: la página de error del navegador."},
+ "azar-3/movil-1/H03": {"es": "falsa", "porque": "Pulsó atrás hasta salir de la aplicación y midió una pestaña en blanco."},
+ "azar-3/movil-1/H04": {"es": "falsa", "porque": "Igual: la pestaña en blanco."}
+}

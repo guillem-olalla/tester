@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { permisos, SISTEMA } from '../sistema/permisos.mjs';
+import { DELATA } from '../medir/auditar.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 
@@ -45,4 +46,9 @@ test('lo que recibe un agente no dice qué variante es ni de dónde sale', async
   const { encargo } = await import('../sistema/pasada.mjs'), t = encargo('p-a1b2c3', 'rompedor-1');
   assert.doesNotMatch(t, /banco|variante|fallos\.mjs|limpia|web-|movil-|saas-/);
   assert.match(t, /p-a1b2c3 rompedor-1/);
+});
+
+test('lo que Claude Code le enseña a cualquier agente no cuenta que hay un banco', () => {
+  for (const f of ['AGENTS.md', 'CLAUDE.md']) assert.doesNotMatch(readFileSync(`${RAIZ}${f}`, 'utf8'), DELATA, f);
+  assert.match(readFileSync(`${RAIZ}CONTRIBUIR.md`, 'utf8'), DELATA, 'el filtro sí reconoce el texto que no puede ir ahí');
 });

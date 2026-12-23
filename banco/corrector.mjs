@@ -15,32 +15,51 @@ import { Tope } from '../sistema/motor/limites.mjs';
 import { crearFabrica, leerBanco, variantes } from './fabrica.mjs';
 import { cobertura, dondeSePerdio, leerRegistro } from './rastro.mjs';
 
-export function crearCorrector({ banco, navegador }) {
-  const fabrica = crearFabrica(banco), todas = variantes(banco);
-  async function una(app, parches, guion) {
+// Cuántos guiones se ejecutan a la vez. Los que miden velocidad van con pocos al lado y, si uno no pasa donde debería, se
+// repite solo antes de creerlo: con otros al lado podría estar midiendo la carga de la máquina.
+export function turno(max) {
+  let dentro = 0; const cola = [];
+  const mirar = () => { while (cola.length && dentro + Math.min(cola[0].peso, max) <= max) { const x = cola.shift(); dentro += Math.min(x.peso, max); x.pasar(); } };
+  return async (peso, obra) => { await new Promise((pasar) => { cola.push({ peso, pasar }); mirar(); }); try { return await obra(); } finally { dentro -= Math.min(peso, max); mirar(); } };
+}
+
+export function crearCorrector({ banco, navegador, aLaVez: max = 10 }) {
+  const fabrica = crearFabrica(banco), todas = variantes(banco), conTurno = turno(max);
+  const mideVelocidad = (guion) => guion.pasos.some((p) => p.c === 'tarda_menos');
+  const una = (app, parches, guion, peso = mideVelocidad(guion) ? 3 : 1) => conTurno(peso, async () => {
     const c = await fabrica.copia(app, parches);
     try { return (await ejecutar({ navegador, url: c.url, guion, tope: new Tope({ acciones: 400, ms: 120000 }) })).resultado; } finally { await c.cerrar(); }
-  }
+  });
   // Tres veces de tres, y se para en cuanto una sale distinta.
   async function siempre(app, parches, guion, quiere, veces = 3) {
     const salidas = [];
-    for (let i = 0; i < veces; i++) { const r = await una(app, parches, guion); salidas.push(r); if ((r === 'pasa') !== (quiere === 'pasa')) return { ok: false, salidas }; }
+    for (let i = 0; i < veces; i++) {
+      let r = await una(app, parches, guion);
+      if (r !== 'pasa' && quiere === 'pasa' && mideVelocidad(guion)) r = await una(app, parches, guion, Infinity);
+      salidas.push(r);
+      if ((r === 'pasa') !== (quiere === 'pasa')) return { ok: false, salidas };
+    }
     return { ok: true, salidas };
   }
 
-  async function corregir(variante, guion) {
+  async function corregir(variante, guion, categoria) {
     const { app, fallos } = todas[variante], mal = validarGuion(guion);
     if (mal) return { que: 'falsa alarma', porque: `guion mal escrito: ${mal}` };
     const con = await siempre(app, fallos, guion, 'falla');
     if (!con.ok) return { que: 'falsa alarma', porque: `no se reproduce: ${con.salidas.join(', ')}` };
     const limpia = await siempre(app, [], guion, 'pasa');
     if (!limpia.ok) {
-      for (const t of banco[app].trampas) if ((await siempre(app, [t], guion, 'pasa')).ok) return { que: 'trampa', id: t.id };
+      const quitada = await Promise.all(banco[app].trampas.map((t) => siempre(app, [t], guion, 'pasa'))), i = quitada.findIndex((x) => x.ok);
+      if (i >= 0) return { que: 'trampa', id: banco[app].trampas[i].id };
       return { que: 'a mano', porque: `falla también en la limpia: ${limpia.salidas.join(', ')}` };
     }
-    for (const f of fallos) if ((await siempre(app, fallos.filter((x) => x !== f), guion, 'pasa')).ok) return { que: 'acierto', id: f.id };
-    const solos = [];
-    for (const f of fallos) if (await una(app, [f], guion) !== 'pasa') solos.push(f.id);
+    // Primero los parches de la categoría que dice el aviso, que suele ser la buena; luego el resto.
+    const sin = (f) => fallos.filter((x) => x !== f);
+    for (const grupo of [fallos.filter((f) => f.categoria === categoria), fallos.filter((f) => f.categoria !== categoria)]) {
+      const r = await Promise.all(grupo.map((f) => siempre(app, sin(f), guion, 'pasa'))), i = r.findIndex((x) => x.ok);
+      if (i >= 0) return { que: 'acierto', id: grupo[i].id };
+    }
+    const solos = (await Promise.all(fallos.map(async (f) => [f.id, await una(app, [f], guion)]))).filter(([, r]) => r !== 'pasa').map(([id]) => id);
     return { que: 'a mano', porque: `ningún parche solo lo arregla; lo hacen fallar: ${solos.join(', ') || 'ninguno por separado'}` };
   }
 
@@ -48,7 +67,7 @@ export function crearCorrector({ banco, navegador }) {
   async function informe(variante, avisos, { registro = [], aLaVez = 3, descartados = [] } = {}) {
     const { app, fallos } = todas[variante], cola = [...avisos.map((a) => ({ ...a, informado: true })), ...descartados.map((a) => ({ ...a, informado: false }))], hechos = [];
     let i = 0;
-    await Promise.all(Array.from({ length: aLaVez }, async () => { while (i < cola.length) { const a = cola[i++]; hechos.push({ id: a.id, titulo: a.titulo, categoria: a.categoria, gravedad: a.gravedad, informado: a.informado, perdido: a.perdido, ...await corregir(variante, a.guion).then(({ id, ...r }) => ({ ...r, ficha: id })) }); } }));
+    await Promise.all(Array.from({ length: aLaVez }, async () => { while (i < cola.length) { const a = cola[i++]; hechos.push({ id: a.id, titulo: a.titulo, categoria: a.categoria, gravedad: a.gravedad, informado: a.informado, perdido: a.perdido, ...await corregir(variante, a.guion, a.categoria).then(({ id, ...r }) => ({ ...r, ficha: id })) }); } }));
     hechos.sort((a, b) => a.id.localeCompare(b.id));
     const suyos = hechos.filter((h) => h.informado), aciertos = new Set(suyos.filter((h) => h.que === 'acierto').map((h) => h.ficha));
     const perdidos = fallos.filter((f) => !aciertos.has(f.id)).map((f) => {

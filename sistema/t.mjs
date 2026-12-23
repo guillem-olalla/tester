@@ -11,7 +11,7 @@ const entrada = process.stdin.isTTY ? '' : await new Promise((ok) => {
   let t = ''; const reloj = setTimeout(() => ok(t), 500);
   process.stdin.setEncoding('utf8').on('data', (x) => { clearTimeout(reloj); t += x; }).on('end', () => { clearTimeout(reloj); ok(t); });
 });
-process.stdin.destroy();
+process.stdin.destroy(); process.stdout.on('error', () => {});  // si quien lee se va antes, no es un error
 let datos = {};
 try { if (entrada.trim()) datos = JSON.parse(entrada); } catch (e) { console.log(`No: el JSON está mal escrito: ${e.message}`); process.exit(1); }
 const pet = http.request({ socketPath: process.env.TESTER_SOCKET ?? fileURLToPath(new URL('../pasadas/tester.sock', import.meta.url)), method: 'POST' }, (r) => { r.setEncoding('utf8'); r.on('data', (t) => process.stdout.write(t)); r.on('end', () => process.stdout.write('\n')); });

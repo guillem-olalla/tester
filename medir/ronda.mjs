@@ -1,5 +1,6 @@
 // Una ronda es una pasada completa: las seis variantes con fallos, una vez cada una, con un mismo modo.
 //   node medir/ronda.mjs crear <ronda> <sistema|solo> <direcciones.json> [variantes,…]   crea las pasadas y enseña sus nombres
+//   node medir/ronda.mjs reanudar <direcciones.json> <ronda> …                             tras un corte: direcciones nuevas y reloj sin la pausa
 //   node medir/ronda.mjs corregir <ronda> [carpeta subagents]                              corrige, audita y guarda mediciones/<ronda>.json
 //   node medir/ronda.mjs tabla <ronda> …                                                   las cifras juntas, por ronda y con su intervalo
 // Los nombres de las pasadas son al azar: a un agente no le dicen qué variante le ha tocado ni si es la limpia.
@@ -44,6 +45,17 @@ export function cifras(ronda, aMano = {}) {
 }
 const pc = (x) => (x === null ? 'n/a' : `${Math.round(x * 100)} %`), de = ([a, b]) => `${a}/${b}`, m = (n) => `${(n / 1e6).toFixed(2)} M`;
 
+// Una pasada cortada (se acabó el uso o se reinició la máquina) sigue donde estaba: conserva sus notas y su cuenta de
+// acciones, la aplicación se le abre en una copia nueva y la pausa no le gasta minutos. Queda apuntada en su estado.
+export function reanudarPasada(dir, fabrica, ahora = Date.now()) {
+  const conf = leer(`${dir}/config.json`); conf.fabrica = fabrica; writeFileSync(`${dir}/config.json`, JSON.stringify(conf, null, 1));
+  if (!existsSync(`${dir}/estado.json`)) return 'sin empezar';
+  const e = leer(`${dir}/estado.json`), ultima = e.inicio + (leerRegistro(dir).at(-1)?.t ?? 0), pausa = Math.max(0, ahora - ultima);
+  (e.pausas ??= []).push({ desde: new Date(ultima).toISOString(), minutos: Math.round(pausa / 60000) }); e.inicio += pausa;
+  writeFileSync(`${dir}/estado.json`, JSON.stringify(e));
+  return `${Object.values(e.gastadas).reduce((a, b) => a + b, 0)} acciones gastadas, ${Math.round(pausa / 60000)} min de pausa`;
+}
+
 async function main([que, ronda, ...resto]) {
   if (que === 'crear') {
     const [modo, archivo, cuales] = resto, direcciones = leer(archivo), banco = await leerBanco(), todas = variantes(banco), pasadas = {};
@@ -55,12 +67,17 @@ async function main([que, ronda, ...resto]) {
     }
     writeFileSync(`${M}${ronda}.pasadas.json`, `${JSON.stringify(pasadas, null, 1)}\n`); console.log(JSON.stringify(pasadas)); return;
   }
+  if (que === 'reanudar') {
+    const direcciones = leer(ronda);
+    for (const r of resto) for (const [id, v] of Object.entries(leer(`${M}${r}.pasadas.json`))) console.log(r, v, id, reanudarPasada(`${PASADAS}${id}`, direcciones[v]));
+    return;
+  }
   if (que === 'corregir') {
     const pasadas = leer(`${M}${ronda}.pasadas.json`), banco = await leerBanco(), navegador = await lanzarNavegador(), c = crearCorrector({ banco, navegador }), uso = resto[0] ? auditar(resto[0], Object.keys(pasadas)) : {};
     const sal = { ronda, modo: null, variantes: {} };
     const cola = Object.entries(pasadas);
-    await Promise.all([1, 2, 3].map(async () => { while (cola.length) {
-      const [id, v] = cola.shift(), dir = `${PASADAS}${id}`, { avisos, descartados } = avisosDe(dir), registro = leerRegistro(dir), r = await c.informe(v, avisos, { registro, descartados, aLaVez: 2 });
+    await Promise.all([1, 2, 3, 4, 5, 6].map(async () => { while (cola.length) {
+      const [id, v] = cola.shift(), dir = `${PASADAS}${id}`, { avisos, descartados } = avisosDe(dir), registro = leerRegistro(dir), r = await c.informe(v, avisos, { registro, descartados, aLaVez: 4 });
       sal.modo = leer(`${dir}/config.json`).modo;
       const guiones = Object.fromEntries([...avisos, ...descartados].map((a) => [a.id, a]));
       r.avisos = r.avisos.map((a) => ({ ...a, esperado: guiones[a.id].esperado, ocurrido: guiones[a.id].ocurrido, guion: guiones[a.id].guion }));
@@ -80,6 +97,6 @@ async function main([que, ronda, ...resto]) {
     }
     return;
   }
-  console.log('órdenes: crear, corregir, tabla');
+  console.log('órdenes: crear, reanudar, corregir, tabla');
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch((e) => { console.error(e.stack); process.exit(1); });

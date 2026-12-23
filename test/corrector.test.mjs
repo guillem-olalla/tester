@@ -2,7 +2,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { leerBanco, variantes } from '../banco/fabrica.mjs';
-import { crearCorrector } from '../banco/corrector.mjs';
+import { crearCorrector, turno } from '../banco/corrector.mjs';
 import { cobertura, dondeSePerdio } from '../banco/rastro.mjs';
 import { lanzarNavegador } from '../sistema/motor/navegador.mjs';
 
@@ -20,6 +20,12 @@ test('acierto, repetido, falsa alarma, trampa, a mano y mal escrito', { timeout:
   assert.deepEqual([r.falsas, r.a_mano, r.trampas], [['H3', 'H6'], ['H5'], [{ id: t.id, aviso: 'H4', gravedad: 'grave' }]]);
   assert.equal(r.encontrados.length + r.perdidos.length, v.fallos.length);
   assert.equal(r.perdidos.find((x) => x.id === g.id).donde, 'lo encontró (H7) y el validador lo rechazó');
+});
+
+test('el turno: nunca más de la cuenta, y lo que mide velocidad corre solo', async () => {
+  const t = turno(3); let dentro = 0, tope = 0, solo = true; const obra = (peso) => t(peso, async () => { dentro++; tope = Math.max(tope, dentro); if (peso > 1 && dentro > 1) solo = false; await new Promise((ok) => setTimeout(ok, 10)); if (peso > 1 && dentro > 1) solo = false; dentro--; });
+  await Promise.all([1, 1, Infinity, 1, 1, 1, 1, Infinity, 1].map(obra)); assert.equal(tope, 3); assert.ok(solo); assert.equal(dentro, 0);
+  await assert.rejects(t(1, async () => { throw new Error('x'); })); await t(3, async () => {});
 });
 
 test('dónde se perdió: no llegó, llegó sin provocarlo, o lo provocó', () => {

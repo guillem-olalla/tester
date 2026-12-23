@@ -14,8 +14,8 @@ import { permisos, SISTEMA } from './permisos.mjs';
 
 export const PASADAS = process.env.TESTER_PASADAS ?? fileURLToPath(new URL('../pasadas/', import.meta.url));
 export const PARTES = { 'rompedor-1': 'funciones', 'rompedor-2': 'estado', 'rompedor-3': 'pantalla' };
-// Cómo se reparte el tope entre papeles. Lo que sobra de uno queda para el validador, que no tiene parte propia.
-const REPARTO = { explorador: 0.13, medidor: 0.17, 'rompedor-1': 0.2, 'rompedor-2': 0.2, 'rompedor-3': 0.12 };
+// Cómo se reparte el tope entre papeles. Lo que sobra de uno queda para el validador, que no tiene parte propia: comprueba cada aviso tres veces.
+const REPARTO = { explorador: 0.12, medidor: 0.11, 'rompedor-1': 0.2, 'rompedor-2': 0.2, 'rompedor-3': 0.1 };
 
 export function configurar({ id, fabrica, descripcion, acciones = 450, minutos = 60, modo = 'sistema' }) {
   if (!/^[\w-]{4,60}$/.test(id ?? '')) throw new Error('el identificador lleva de 4 a 60 letras, números o guiones');

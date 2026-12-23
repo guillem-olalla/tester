@@ -212,6 +212,7 @@ export class Sesion {
 
   async instantanea(max = 7000) {
     const p = this.pagina;
+    if (!p) return { url: '', titulo: '', foco: '', arbol: '(no queda ninguna pestaña abierta)' };
     try {
       const [arbol, titulo, foco] = await conPlazo(Promise.all([p.locator('body').ariaSnapshot({ timeout: 4000 }), p.title(),
         p.evaluate(() => { const e = document.activeElement; return !e || e === document.body ? '' : `${e.tagName.toLowerCase()} ${(e.getAttribute('aria-label') || e.innerText || e.name || e.id || '').trim().slice(0, 40)}`; })]), SIN_RESPUESTA, 'la página no responde');
