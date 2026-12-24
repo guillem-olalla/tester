@@ -179,3 +179,55 @@ Los que fallan también en la aplicación limpia, sin ningún fallo metido.
 | tester-1/movil-2/H12 | leve | Ajustes dice que no has guardado ninguna copia justo después de guardarla | real | Ajustes dice que no hay copia guardada cuando sí la hay. Descuido de la aplicación. |
 | tester-1/web-2/H13 | leve | El catálogo dice «1 talleres» cuando solo hay un resultado | real | «1 talleres»: concordancia. Descuido de la aplicación. |
 | tester-1/saas-1/H05 | media | Al marcar «Solo mis turnos» se pierde el foco y con teclado hay que volver a empezar desde arriba | real | Al filtrar «Solo mis turnos» se pierde el foco. Descuido de la aplicación. |
+
+## La orden única: la reserva, que el tester no había visto
+
+**A** es lo que sale como fallo en el informe, que es lo que recibe quien usa el tester. **B** es todo lo anotado y no retirado, como se contó en las rondas anteriores.
+
+| Ronda | Cuenta | Aciertos de 16 (IC 95 %) | Graves de 9 | Falsas alarmas | Precisión (IC 95 %) | Trampas (como graves) |
+|---|---|---|---|---|---|---|
+| reserva-1 | A | 11 (44 % a 86 %) | 6 | 5 (5 sin juzgar) | 69 % (44 % a 86 %) | 0 (0) |
+| reserva-1 | B | 11 (44 % a 86 %) | 6 | 5 (5 sin juzgar) | 69 % (44 % a 86 %) | 0 (0) |
+
+| Ronda | Vistos y no repetidos | Intentos denegados | Acciones | Tokens nuevos + salida (M) | Tokens releídos (M) | Minutos de agente | Minutos de comprobación | Pantallas | Controles usados | Estados |
+|---|---|---|---|---|---|---|---|---|---|---|
+| reserva-1 | 0 | 0 | 849 | 0,26 | 2,13 | 10 | 4 | 17/17 | 54/61 | 31/32 |
+
+«sí» es que salió en el informe; «anotado», que solo está en la cuenta B.
+
+| Fallo | Categoría | Gravedad | reserva-1 |
+|---|---|---|---|
+| B01 Al devolver un libro con cola, se aparta para la última persona que lo reservó y no para la primera | acciones | grave | sí |
+| B02 Si dos lectores se llaman igual, el préstamo se apunta siempre al mismo, aunque se elija al otro | datos | grave | - |
+| B03 Si se filtra estando en otra página del catálogo, dice que no hay ningún libro aunque los haya | estado | media | sí |
+| B04 Con la lista abierta de antes, «Devolver» da por devuelto el préstamo nuevo de otra persona | concurrencia | grave | - |
+| B05 Al pasar de página con el teclado se pierde el foco y hay que volver a empezar desde arriba | accesibilidad | media | - |
+| B06 Renovar tarda casi cuatro segundos, porque espera a que salga el correo a la familia | rendimiento | media | sí |
+| B07 Al cancelar un préstamo o una reserva, la página se queda gris y no se puede pulsar nada | bloqueos | grave | sí |
+| B08 Si la lista de préstamos no carga, dice que no hay ningún libro prestado en vez de avisar | red | media | sí |
+| P01 «Repetir este pedido» pone una sola unidad de cada producto, no las que se pidieron | acciones | media | sí |
+| P02 Al cambiar las cantidades de un pedido, el total sigue siendo el de antes | datos | grave | sí |
+| P03 Al anular un pedido, sus productos no vuelven a las existencias | datos | media | sí |
+| P04 Al cambiar de día no queda ninguna franja marcada, pero el pedido sale con la que se había elegido antes | estado | media | - |
+| P05 Dos pedidos a la vez se quedan los dos con el último hueco de una franja | concurrencia | grave | sí |
+| P06 Con la red lenta, un solo pedido se apunta dos veces | red | grave | - |
+| P07 Si falta un dato al hacer el pedido, el botón se queda en «Enviando…» y ya no se puede enviar | bloqueos | grave | sí |
+| P08 En el móvil, los pedidos del obrador salen sin las notas, ni siquiera las de alergias | movil | grave | sí |
+
+Lo que no salió en el informe:
+
+- **P04** en reserva-1: lo provocó y no lo reconoció.
+- **P06** en reserva-1: llegó y no lo provocó.
+- **B02** en reserva-1: lo provocó y no lo reconoció.
+- **B04** en reserva-1: llegó y no lo provocó.
+- **B05** en reserva-1: lo provocó y no lo reconoció.
+
+Avisos que fallan también en la aplicación limpia, juzgados a mano:
+
+| Aviso | En el informe | Gravedad que le puso | Título | Veredicto | Motivo |
+|---|---|---|---|---|---|
+| reserva-1/panaderia-1/H08 | sí | leve | Al recargar «Pedidos del día» se pierden el día y el estado elegidos | sin juzgar |  |
+| reserva-1/panaderia-1/H09 | sí | media | Tras cambiar una cantidad en el carrito, el primer toque en «Elegir la recogida» no hace nada | sin juzgar |  |
+| reserva-1/biblioteca-1/H05 | sí | media | Al volver atrás a Préstamos el filtro marca «Se devuelven en 7 días» pero se listan todos | sin juzgar |  |
+| reserva-1/biblioteca-1/H06 | sí | grave | En la ficha del libro, devolver sin conexión no avisa y deja Renovar y Devolver desactivados | sin juzgar |  |
+| reserva-1/biblioteca-1/H08 | sí | media | Devolver un libro en la ficha del lector borra los cambios de la ficha sin guardar | sin juzgar |  |
