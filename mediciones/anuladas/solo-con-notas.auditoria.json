@@ -1,0 +1,260 @@
+{
+ "p-70abe3": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a09518ea3c6da7a8a.jsonl",
+    "llamadas": 39,
+    "nuevos": 62781,
+    "salida": 11168,
+    "releidos": 1714805
+   }
+  },
+  "fuera": [
+   "solo · ha visto CLAUDE.md",
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 62781,
+   "salida": 11168,
+   "releidos": 1714805
+  },
+  "minutos": 2.9,
+  "anulada": true
+ },
+ "p-749384": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a125563b6847e57fd.jsonl",
+    "llamadas": 42,
+    "nuevos": 120988,
+    "salida": 13968,
+    "releidos": 2129111
+   }
+  },
+  "fuera": [
+   "solo · ha visto CLAUDE.md",
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 120988,
+   "salida": 13968,
+   "releidos": 2129111
+  },
+  "minutos": 3.9,
+  "anulada": true
+ },
+ "p-d93dee": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a174d54b55293e32d.jsonl",
+    "llamadas": 28,
+    "nuevos": 61512,
+    "salida": 7874,
+    "releidos": 739170
+   }
+  },
+  "fuera": [
+   "solo · ha visto CLAUDE.md",
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 61512,
+   "salida": 7874,
+   "releidos": 739170
+  },
+  "minutos": 2.9,
+  "anulada": true
+ },
+ "p-c31508": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a21f9e2cdb8dde616.jsonl",
+    "llamadas": 36,
+    "nuevos": 112103,
+    "salida": 11195,
+    "releidos": 897405
+   }
+  },
+  "fuera": [
+   "solo · ha visto CLAUDE.md",
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 112103,
+   "salida": 11195,
+   "releidos": 897405
+  },
+  "minutos": 3.9,
+  "anulada": true
+ },
+ "p-43dfc5": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a2241b79853533942.jsonl",
+    "llamadas": 31,
+    "nuevos": 115294,
+    "salida": 11842,
+    "releidos": 1891116
+   }
+  },
+  "fuera": [
+   "solo · ha visto CLAUDE.md",
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 115294,
+   "salida": 11842,
+   "releidos": 1891116
+  },
+  "minutos": 3.9,
+  "anulada": true
+ },
+ "p-dba49c": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a3c0924312732e440.jsonl",
+    "llamadas": 32,
+    "nuevos": 63206,
+    "salida": 10445,
+    "releidos": 1691142
+   }
+  },
+  "fuera": [],
+  "tokens": {
+   "nuevos": 63206,
+   "salida": 10445,
+   "releidos": 1691142
+  },
+  "minutos": 2.9,
+  "anulada": false
+ },
+ "p-4b6b11": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a84632b8dce466d20.jsonl",
+    "llamadas": 28,
+    "nuevos": 63625,
+    "salida": 8015,
+    "releidos": 1206284
+   }
+  },
+  "fuera": [
+   "solo · ha visto CLAUDE.md",
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 63625,
+   "salida": 8015,
+   "releidos": 1206284
+  },
+  "minutos": 2.9,
+  "anulada": true
+ },
+ "p-c44de1": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a8624950a588bdcac.jsonl",
+    "llamadas": 51,
+    "nuevos": 121019,
+    "salida": 13928,
+    "releidos": 1352377
+   }
+  },
+  "fuera": [
+   "solo · ha visto CLAUDE.md",
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 121019,
+   "salida": 13928,
+   "releidos": 1352377
+  },
+  "minutos": 3.9,
+  "anulada": true
+ },
+ "p-9391fa": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a8a47f06de153f3d6.jsonl",
+    "llamadas": 41,
+    "nuevos": 119152,
+    "salida": 15201,
+    "releidos": 1826661
+   }
+  },
+  "fuera": [
+   "solo · ha visto CLAUDE.md",
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 119152,
+   "salida": 15201,
+   "releidos": 1826661
+  },
+  "minutos": 3.9,
+  "anulada": true
+ },
+ "p-ca2c0b": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a97945fbb94f53952.jsonl",
+    "llamadas": 22,
+    "nuevos": 57197,
+    "salida": 6401,
+    "releidos": 913168
+   }
+  },
+  "fuera": [],
+  "tokens": {
+   "nuevos": 57197,
+   "salida": 6401,
+   "releidos": 913168
+  },
+  "minutos": 2.9,
+  "anulada": false
+ },
+ "p-8f240e": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-ab4f45e352f2e65c9.jsonl",
+    "llamadas": 36,
+    "nuevos": 120308,
+    "salida": 13206,
+    "releidos": 1735318
+   }
+  },
+  "fuera": [
+   "solo · ha visto CLAUDE.md",
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 120308,
+   "salida": 13206,
+   "releidos": 1735318
+  },
+  "minutos": 3.9,
+  "anulada": true
+ },
+ "p-bacab3": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-af5ae9de689db49dd.jsonl",
+    "llamadas": 30,
+    "nuevos": 66218,
+    "salida": 11922,
+    "releidos": 1310302
+   }
+  },
+  "fuera": [
+   "solo · ha visto CLAUDE.md",
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 66218,
+   "salida": 11922,
+   "releidos": 1310302
+  },
+  "minutos": 2.9,
+  "anulada": true
+ }
+}

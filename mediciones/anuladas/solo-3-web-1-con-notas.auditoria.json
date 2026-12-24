@@ -1,0 +1,23 @@
+{
+ "p-d1a05a": {
+  "agentes": {
+   "solo": {
+    "registro": "agent-a14c85d64978afa7b.jsonl",
+    "llamadas": 23,
+    "nuevos": 147319,
+    "salida": 4744,
+    "releidos": 533333
+   }
+  },
+  "fuera": [
+   "solo · ha visto AGENTS.md"
+  ],
+  "tokens": {
+   "nuevos": 147319,
+   "salida": 4744,
+   "releidos": 533333
+  },
+  "minutos": 8,
+  "anulada": true
+ }
+}

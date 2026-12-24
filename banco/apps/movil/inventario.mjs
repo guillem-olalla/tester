@@ -1,0 +1,7 @@
+export const DESCRIPCION = 'App de móvil para llevar la despensa de casa: qué hay, cuánto queda y cuándo caduca, más la lista de la compra. Se instala en el móvil, funciona sin conexión y puede guardar una copia en el servidor. No hace falta cuenta.';
+export const INVENTARIO = {
+  pantallas: { despensa: /^\/(#\/)?$/, anadir: /#\/anadir/, editar: /#\/producto\//, compra: /#\/compra/, ajustes: /#\/ajustes/ },
+  controles: { despensa: ['searchbox "Buscar en la despensa"', 'button "Conservas"', 'button "Gastar uno"', 'button "A la compra"', 'button "Editar"', 'button "No queda"', 'button "Deshacer"'], anadir: ['textbox "Nombre"', 'textbox "Cantidad"', 'combobox "Unidad"', 'combobox "Categoría"', 'Caduca el', 'button "Guardar"', 'button "Volver sin guardar"'],
+    editar: ['textbox "Nombre"', 'button "Guardar"'], compra: ['textbox "Apuntar algo"', 'button "Apuntar"', 'checkbox "Naranjas"', 'button "Vaciar comprados"'], ajustes: ['button "Guardar copia"', 'button "Recuperar copia"', 'button "Cargar 300 de muestra"', 'button "Vaciar la despensa"', 'button "Sí, vaciar"'] },
+  estados: { 'sin resultados': /Nada coincide/, 'despensa vacía': /La despensa está vacía/, 'sin conexión': /Sin conexión\. Puedes seguir/, 'copia guardada': /Copia guardada/, 'copia pendiente': /copia queda pendiente|copia pendiente/, 'muchos productos': /30\d productos/, 'error del formulario': /Escribe el nombre|Escribe una cantidad/, 'tope de letras': /no caben más/ },
+};

@@ -1,0 +1,32 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.5 system-ui, sans-serif; color: #1f2a30; background: #faf8f3; }
+.cabecera { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 14px 20px; background: #17494d; }
+.cabecera a { color: #fff; text-decoration: none; padding: 4px 2px; display: inline-block; }
+.marca { font-weight: 700; font-size: 20px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+main { max-width: 960px; margin: 0 auto; padding: 20px; min-height: 60vh; }
+footer { padding: 20px; text-align: center; color: #4a565c; font-size: 15px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 8px 0 16px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
+label, .etiqueta { display: block; font-weight: 600; margin-bottom: 4px; }
+input, select, textarea, button, .boton { font: inherit; padding: 9px 12px; border: 1px solid #6b7a80; border-radius: 6px; background: #fff; color: inherit; max-width: 100%; }
+input[type=checkbox] { width: 22px; height: 22px; vertical-align: middle; }
+button, .boton { background: #17494d; color: #fff; border-color: #17494d; cursor: pointer; text-decoration: none; display: inline-block; }
+button.suave { background: #fff; color: #17494d; }
+button:disabled { background: #d9dedf; color: #545f64; border-color: #a9b3b7; cursor: not-allowed; }
+.tarjetas { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.tarjetas li { background: #fff; border: 1px solid #ddd6c8; border-radius: 8px; padding: 14px; }
+.tarjetas h2 { font-size: 18px; margin: 0 0 6px; }
+a { color: #0d5a60; }
+.paginas { display: flex; gap: 12px; align-items: center; margin: 18px 0; }
+.ficha-cabecera { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; }
+@media (max-width: 600px) {
+  .ficha-cabecera { grid-template-columns: 1fr; }
+}
+.campo { margin-bottom: 16px; max-width: 520px; }
+.campo input:not([type=checkbox]), .campo textarea { width: 100%; }
+.pista { font-size: 15px; color: #4a565c; margin: 4px 0 0; }
+.error { color: #a3200d; font-weight: 600; margin: 4px 0 0; }
+.aviso { border-left: 4px solid #17494d; background: #eaf2f2; padding: 10px 14px; margin: 14px 0; }
+.aviso.mal { border-color: #a3200d; background: #fbeae7; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; } dt { font-weight: 600; } dd { margin: 0; overflow-wrap: anywhere; }

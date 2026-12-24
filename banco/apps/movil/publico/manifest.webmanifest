@@ -1,0 +1,2 @@
+{ "name": "Despensa", "short_name": "Despensa", "lang": "es", "start_url": "/", "display": "standalone", "background_color": "#fffdf8", "theme_color": "#7a2e1d",
+  "icons": [{ "src": "/icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

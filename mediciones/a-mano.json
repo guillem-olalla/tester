@@ -1,0 +1,322 @@
+{
+ "azar-1/web-2/H02": {
+  "es": "falsa",
+  "porque": "Mide la página de error del propio navegador sin conexión, no la aplicación."
+ },
+ "azar-1/web-2/H03": {
+  "es": "falsa",
+  "porque": "Igual: la página de error del navegador."
+ },
+ "azar-2/web-2/H04": {
+  "es": "falsa",
+  "porque": "Igual: la página de error del navegador."
+ },
+ "azar-2/web-2/H05": {
+  "es": "falsa",
+  "porque": "Igual: la página de error del navegador."
+ },
+ "azar-3/movil-1/H03": {
+  "es": "falsa",
+  "porque": "Pulsó atrás hasta salir de la aplicación y midió una pestaña en blanco."
+ },
+ "azar-3/movil-1/H04": {
+  "es": "falsa",
+  "porque": "Igual: la pestaña en blanco."
+ },
+ "solo-2/web-1/H04": {
+  "es": "real",
+  "porque": "Recargar la confirmación da 404 y se pierde el código. No está puesto a propósito: es un descuido de la aplicación."
+ },
+ "solo-2/web-1/H07": {
+  "es": "real",
+  "porque": "Dos reservas a la vez se llevan las mismas plazas, contra la norma de plazas. Descuido de la aplicación."
+ },
+ "solo-2/web-1/H08": {
+  "es": "real",
+  "porque": "«1 talleres»: concordancia. Descuido de la aplicación."
+ },
+ "solo-2/web-1/H09": {
+  "es": "real",
+  "porque": "Los avisos de campos ya corregidos siguen en pantalla. Descuido de la aplicación."
+ },
+ "solo-2/movil-1/H06": {
+  "es": "real",
+  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación."
+ },
+ "solo-2/movil-1/H07": {
+  "es": "real",
+  "porque": "«Deshacer» tras recuperar la copia duplica el producto. Descuido de la aplicación."
+ },
+ "solo-2/saas-2/H08": {
+  "es": "real",
+  "porque": "Un título largo sin espacios saca la ficha de la pantalla en el móvil. Descuido de la aplicación."
+ },
+ "solo-2/saas-2/H09": {
+  "es": "falsa",
+  "porque": "Pide un aviso al salir sin guardar que la aplicación no promete: es una mejora."
+ },
+ "solo-2/web-2/H07": {
+  "es": "real",
+  "porque": "Dos reservas a la vez se llevan las mismas plazas, contra la norma de plazas. Descuido de la aplicación."
+ },
+ "solo-2/web-2/H10": {
+  "es": "real",
+  "porque": "Al decir que no a cancelar, el foco se pierde. Descuido de la aplicación."
+ },
+ "solo-2/web-2/H11": {
+  "es": "real",
+  "porque": "Recargar la confirmación da 404 y se pierde el código. Descuido de la aplicación."
+ },
+ "solo-2/web-2/H12": {
+  "es": "real",
+  "porque": "«1 talleres»: concordancia. Descuido de la aplicación."
+ },
+ "solo-2/movil-2/H05": {
+  "es": "falsa",
+  "porque": "Pide una confirmación que la aplicación no promete: es una mejora."
+ },
+ "solo-2/movil-2/H09": {
+  "es": "real",
+  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación."
+ },
+ "solo-2/movil-2/H11": {
+  "es": "real",
+  "porque": "El segundo toque de un doble toque borra otro producto. Descuido de la aplicación."
+ },
+ "solo-2/movil-2/H12": {
+  "es": "real",
+  "porque": "«1 unidades»: concordancia. Descuido de la aplicación."
+ },
+ "solo-2/saas-1/H08": {
+  "es": "real",
+  "porque": "Un título largo sin espacios saca la ficha de la pantalla en el móvil. Descuido de la aplicación."
+ },
+ "solo-2/saas-1/H09": {
+  "es": "real",
+  "porque": "Un doble toque se salta la confirmación de quitar a una persona. Descuido de la aplicación."
+ },
+ "solo-1/web-1/H08": {
+  "es": "real",
+  "porque": "Dos reservas a la vez se llevan las mismas plazas, contra la norma de plazas. Descuido de la aplicación."
+ },
+ "solo-1/movil-1/H08": {
+  "es": "real",
+  "porque": "Ajustes dice que no hay copia guardada cuando sí la hay. Descuido de la aplicación."
+ },
+ "solo-1/movil-1/H09": {
+  "es": "real",
+  "porque": "El segundo toque de un doble toque borra otro producto. Descuido de la aplicación."
+ },
+ "solo-1/movil-1/H10": {
+  "es": "real",
+  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación."
+ },
+ "solo-1/movil-1/H11": {
+  "es": "real",
+  "porque": "El segundo toque de un doble toque en «Guardar» gasta otro producto. Descuido de la aplicación."
+ },
+ "solo-1/movil-1/H12": {
+  "es": "real",
+  "porque": "«1 unidades»: concordancia. Descuido de la aplicación."
+ },
+ "solo-1/web-2/H05": {
+  "es": "real",
+  "porque": "«1 talleres»: concordancia. Descuido de la aplicación."
+ },
+ "solo-1/web-2/H10": {
+  "es": "real",
+  "porque": "Dos reservas a la vez se llevan las mismas plazas, contra la norma de plazas. Descuido de la aplicación."
+ },
+ "solo-1/web-2/H11": {
+  "es": "real",
+  "porque": "Recargar la confirmación da 404 y se pierde el código. Descuido de la aplicación."
+ },
+ "solo-1/web-2/H12": {
+  "es": "real",
+  "porque": "«1 plazas»: concordancia, en otra pantalla. Descuido de la aplicación."
+ },
+ "solo-1/web-2/H13": {
+  "es": "real",
+  "porque": "Al decir que no a cancelar, el foco se pierde. Descuido de la aplicación."
+ },
+ "solo-1/saas-2/H10": {
+  "es": "real",
+  "porque": "Un doble toque se salta la confirmación de quitar a una persona. Descuido de la aplicación."
+ },
+ "solo-1/saas-2/H11": {
+  "es": "real",
+  "porque": "Quitar a una persona la borra de turnos pasados que la aplicación dice que no se pueden cambiar. Descuido de la aplicación."
+ },
+ "solo-1/saas-2/H12": {
+  "es": "real",
+  "porque": "Un título largo sin espacios saca la ficha de la pantalla en el móvil. Descuido de la aplicación."
+ },
+ "solo-1/movil-2/H03": {
+  "es": "falsa",
+  "porque": "Pide una confirmación que la aplicación no promete: es una mejora."
+ },
+ "solo-1/movil-2/H04": {
+  "es": "real",
+  "porque": "«Deshacer» tras recuperar la copia duplica el producto. Descuido de la aplicación."
+ },
+ "solo-1/movil-2/H06": {
+  "es": "real",
+  "porque": "Al recuperar la copia con la red lenta, la despensa enseña datos viejos y salta un error. Descuido de la aplicación."
+ },
+ "solo-1/movil-2/H07": {
+  "es": "real",
+  "porque": "Ajustes dice que no hay copia guardada cuando sí la hay. Descuido de la aplicación."
+ },
+ "solo-1/movil-2/H12": {
+  "es": "real",
+  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación."
+ },
+ "solo-1/movil-2/H14": {
+  "es": "falsa",
+  "porque": "Pide un aviso de espera que la aplicación no promete: es una mejora."
+ },
+ "solo-1/movil-2/H15": {
+  "es": "real",
+  "porque": "«1 unidades»: concordancia. Descuido de la aplicación."
+ },
+ "solo-1/saas-1/H08": {
+  "es": "real",
+  "porque": "Un título largo sin espacios saca la ficha de la pantalla en el móvil. Descuido de la aplicación."
+ },
+ "solo-1/saas-1/H10": {
+  "es": "real",
+  "porque": "Un doble toque se salta la confirmación de quitar a una persona. Descuido de la aplicación."
+ },
+ "solo-3/web-1/H07": {
+  "es": "real",
+  "porque": "Dos reservas a la vez se llevan las mismas plazas, contra la norma de plazas. Descuido de la aplicación."
+ },
+ "solo-3/web-1/H09": {
+  "es": "real",
+  "porque": "Recargar la confirmación da 404 y se pierde el código. Descuido de la aplicación."
+ },
+ "solo-3/saas-2/H07": {
+  "es": "real",
+  "porque": "Un doble toque se salta la confirmación de quitar a una persona. Descuido de la aplicación."
+ },
+ "solo-3/saas-2/H08": {
+  "es": "real",
+  "porque": "Quitar a una persona la borra de turnos pasados que la aplicación dice que no se pueden cambiar. Descuido de la aplicación."
+ },
+ "solo-3/saas-2/H09": {
+  "es": "real",
+  "porque": "Un título largo sin espacios saca la ficha de la pantalla en el móvil. Descuido de la aplicación."
+ },
+ "solo-3/saas-2/H10": {
+  "es": "falsa",
+  "porque": "Pide que el atrás del navegador conserve lo escrito, y la aplicación no lo promete: es una mejora."
+ },
+ "solo-3/saas-1/H08": {
+  "es": "real",
+  "porque": "Un título largo sin espacios saca la ficha de la pantalla en el móvil. Descuido de la aplicación."
+ },
+ "solo-3/saas-1/H09": {
+  "es": "real",
+  "porque": "Quitar a una persona la borra de turnos pasados que la aplicación dice que no se pueden cambiar. Descuido de la aplicación."
+ },
+ "solo-3/movil-2/H05": {
+  "es": "real",
+  "porque": "Con un nombre largo, «Deshacer» queda fuera de la pantalla del móvil. Descuido de la aplicación."
+ },
+ "solo-3/movil-2/H06": {
+  "es": "falsa",
+  "porque": "Pide una confirmación que la aplicación no promete: es una mejora."
+ },
+ "solo-3/movil-2/H07": {
+  "es": "real",
+  "porque": "Ajustes dice que no hay copia guardada cuando sí la hay. Descuido de la aplicación."
+ },
+ "solo-3/movil-2/H08": {
+  "es": "real",
+  "porque": "«Deshacer» tras recuperar la copia duplica el producto. Descuido de la aplicación."
+ },
+ "solo-3/movil-2/H13": {
+  "es": "real",
+  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación."
+ },
+ "solo-3/movil-2/H14": {
+  "es": "real",
+  "porque": "«1 unidades»: concordancia. Descuido de la aplicación."
+ },
+ "solo-3/movil-2/H15": {
+  "es": "real",
+  "porque": "El segundo toque de un doble toque borra otro producto. Descuido de la aplicación."
+ },
+ "solo-3/movil-1/H09": {
+  "es": "real",
+  "porque": "Ajustes dice que no hay copia guardada cuando sí la hay. Descuido de la aplicación."
+ },
+ "solo-3/movil-1/H10": {
+  "es": "real",
+  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación."
+ },
+ "solo-3/movil-1/H11": {
+  "es": "falsa",
+  "porque": "Pide una confirmación que la aplicación no promete: es una mejora."
+ },
+ "solo-3/movil-1/H13": {
+  "es": "real",
+  "porque": "Al salir de Ajustes mientras se guarda la copia salta un error sin capturar y no se sabe el resultado. Descuido de la aplicación."
+ },
+ "solo-3/movil-1/H14": {
+  "es": "real",
+  "porque": "«1 unidades»: concordancia. Descuido de la aplicación."
+ },
+ "solo-3/web-2/H09": {
+  "es": "real",
+  "porque": "Dos reservas a la vez se llevan las mismas plazas, contra la norma de plazas. Descuido de la aplicación."
+ },
+ "solo-3/web-2/H12": {
+  "es": "real",
+  "porque": "«1 talleres»: concordancia. Descuido de la aplicación."
+ },
+ "tester-1/web-1/H03": {
+  "es": "real",
+  "porque": "Un nombre largo sin espacios saca de la pantalla la confirmación de la reserva en el móvil. Descuido de la aplicación."
+ },
+ "tester-1/web-1/H09": {
+  "es": "real",
+  "porque": "«1 talleres»: concordancia. Descuido de la aplicación."
+ },
+ "tester-1/web-1/H10": {
+  "es": "real",
+  "porque": "Recargar la confirmación da 404 y se pierde el código. Descuido de la aplicación."
+ },
+ "tester-1/web-2/H13": {
+  "es": "real",
+  "porque": "«1 talleres»: concordancia. Descuido de la aplicación."
+ },
+ "tester-1/saas-2/H07": {
+  "es": "real",
+  "porque": "Al filtrar «Solo mis turnos» se pierde el foco. Descuido de la aplicación."
+ },
+ "tester-1/saas-1/H05": {
+  "es": "real",
+  "porque": "Al filtrar «Solo mis turnos» se pierde el foco. Descuido de la aplicación."
+ },
+ "tester-1/movil-1/H10": {
+  "es": "real",
+  "porque": "Al decir que no a vaciar la despensa, el foco se pierde. Descuido de la aplicación."
+ },
+ "tester-1/movil-2/H05": {
+  "es": "real",
+  "porque": "El segundo toque de un doble toque borra otro producto. Descuido de la aplicación."
+ },
+ "tester-1/movil-2/H07": {
+  "es": "real",
+  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación."
+ },
+ "tester-1/movil-2/H10": {
+  "es": "real",
+  "porque": "La cantidad se guarda distinta de la escrita, sin avisar. Descuido de la aplicación."
+ },
+ "tester-1/movil-2/H12": {
+  "es": "real",
+  "porque": "Ajustes dice que no hay copia guardada cuando sí la hay. Descuido de la aplicación."
+ }
+}

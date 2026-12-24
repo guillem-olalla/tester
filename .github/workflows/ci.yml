@@ -1,0 +1,40 @@
+# `tests`: la suite entera (npm test). `banco`: demuestra, por grupos y a la vez, que el guion de cada fallo falla con él y
+# pasa sin él, tres veces de tres, y lo mismo con las trampas. No mide el tester: eso necesita agentes y se hace a mano.
+# Repo público: sus minutos no cuestan. La única acción de fuera va fijada por SHA; Node sale del que trae la máquina.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: ls -d "$RUNNER_TOOL_CACHE"/node/22.*/x64/bin | tail -1 >> "$GITHUB_PATH"
+      - run: node --version && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: npm test
+
+  banco:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        grupo: [web-1, web-2, movil-1, movil-2, saas-1, saas-2, trampas-web trampas-movil trampas-saas]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: ls -d "$RUNNER_TOOL_CACHE"/node/22.*/x64/bin | tail -1 >> "$GITHUB_PATH"
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: node banco/demostrar.mjs ${{ matrix.grupo }}
