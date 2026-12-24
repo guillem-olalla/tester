@@ -12,15 +12,19 @@ export const CLAUDE = buscarClaude();
 if (process.env.EXIGE_CLAUDE && !CLAUDE) throw new Error('EXIGE_CLAUDE: hace falta Claude Code y no está');
 export const SIN_CLAUDE = !CLAUDE && 'no está Claude Code: npm install -g @anthropic-ai/claude-code';
 
-// `usos` es una lista de [herramienta, datos]; «espera» tarda 25 segundos en contestar, como un modelo que se lo piensa.
+// `usos` es una lista de [herramienta, datos], o una función que recibe lo que se le pide y da esa lista; «sin saldo»
+// contesta que se ha acabado el uso; «espera» tarda 25 segundos en contestar, como un modelo que se lo piensa.
 export async function apiFalsa(usos) {
-  const pedidos = [], resultados = []; let i = 0;
+  const pedidos = [], resultados = [], cuentas = new Map();
   const s = http.createServer(async (pet, res) => {
     let t = ''; for await (const x of pet) t += x;
     if (!pet.url.startsWith('/v1/messages') || pet.url.includes('count_tokens')) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{}'); }
     const c = JSON.parse(t), delAgente = c.tools?.some((x) => x.name === 'Bash'); pedidos.push(t);
     if (delAgente) for (const b of [c.messages.filter((m) => m.role === 'user').at(-1)?.content].flat()) if (b?.type === 'tool_result') resultados.push({ mal: Boolean(b.is_error), texto: typeof b.content === 'string' ? b.content : (b.content ?? []).map((x) => x.text ?? `(${x.type})`).join('') });
-    let uso = delAgente ? usos[i++] : null; if (uso === 'espera') { await new Promise((ok) => { const r = setTimeout(ok, 25000); res.on('close', () => { clearTimeout(r); ok(); }); }); if (res.destroyed) return; uso = null; }
+    let uso = null, i = 0;
+    if (delAgente) { const lista = typeof usos === 'function' ? usos(t) : usos; i = (cuentas.get(lista) ?? 0) + 1; cuentas.set(lista, i); uso = lista[i - 1] ?? null; }
+    if (uso === 'sin saldo') { res.writeHead(400, { 'content-type': 'application/json' }); return res.end('{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}'); }
+    if (uso === 'espera') { await new Promise((ok) => { const r = setTimeout(ok, 25000); res.on('close', () => { clearTimeout(r); ok(); }); }); if (res.destroyed) return; uso = null; }
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     const e = (type, d) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...d })}\n\n`);
     e('message_start', { message: { id: `msg_${pedidos.length}`, type: 'message', role: 'assistant', model: c.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, cache_creation_input_tokens: 5, cache_read_input_tokens: 100, output_tokens: 1 } } });

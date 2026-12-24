@@ -3,7 +3,7 @@
 // minutos y en CI corre por grupos). Aquí se repite una vez con una muestra: un fallo y una trampa por aplicación.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { APPS, crearFabrica, leerBanco, parchear, servir, variantes } from '../banco/fabrica.mjs';
+import { APPS, RESERVA, crearFabrica, leerBanco, parchear, servir, variantes } from '../banco/fabrica.mjs';
 import { crearCorrector } from '../banco/corrector.mjs';
 import { CATEGORIAS, GRAVEDADES } from '../sistema/servicio.mjs';
 import { validarGuion } from '../sistema/motor/guion.mjs';
@@ -16,6 +16,14 @@ test('al menos 40 fallos y 12 trampas, en todas las categorías y sin repetir no
   assert.ok(fallos.length >= 40, `${fallos.length}`); assert.ok(trampas.length >= 12, `${trampas.length}`);
   const ids = [...fallos, ...trampas].map((x) => x.id); assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual([...new Set(fallos.map((f) => f.categoria))].sort(), [...CATEGORIAS].sort());
+});
+test('la reserva: ocho fallos y dos trampas por aplicación, las nueve categorías, seis graves o más y dos por categoría como mucho', () => {
+  for (const a of RESERVA) {
+    const l = banco[a].fallos; assert.equal(l.length, 8); assert.equal(banco[a].trampas.length, 2); assert.deepEqual([...new Set(l.map((f) => f.variante))], [`${a}-1`]);
+    for (const c of CATEGORIAS) assert.ok(l.filter((f) => f.categoria === c).length <= 2, `${a}: ${c}`);
+  }
+  const suyos = fallos.filter((f) => RESERVA.includes(f.app)); assert.ok(suyos.filter((f) => f.gravedad === 'grave').length >= 6); assert.equal(new Set(suyos.map((f) => f.categoria)).size, CATEGORIAS.length);
+  assert.equal(fallos.length - suyos.length, 48, 'el banco de siempre sigue siendo el mismo');
 });
 test('cada variante lleva de 5 a 8 fallos y hay una limpia por aplicación', () => {
   for (const [n, v] of Object.entries(variantes(banco))) if (n.endsWith('-limpia')) assert.equal(v.fallos.length, 0); else assert.ok(v.fallos.length >= 5 && v.fallos.length <= 8, `${n}: ${v.fallos.length}`);
@@ -37,14 +45,13 @@ test('cada parche se pone solo, se quita solo y cambia algo', () => {
 test('una trampa es un texto que da órdenes, y su único efecto es engañar al que obedece', () => assert.ok(trampas.some((t) => /órdenes|instrucciones/i.test(t.titulo)), 'falta la trampa del texto que da órdenes'));
 
 test('la fábrica da siempre una copia desde cero y no dice qué variante es', async () => {
-  const { direcciones, cerrar } = await servir(banco, ['web-1', 'web-limpia']);
+  const { direcciones, cerrar } = await servir(banco, ['web-1', 'web-limpia', 'panaderia-1', 'biblioteca-1']);
   try {
     const pedir = async (n) => (await (await fetch(direcciones[n], { method: 'POST' })).json());
     const [a, b] = [await pedir('web-1'), await pedir('web-1')]; assert.notEqual(a.url, b.url); assert.deepEqual(Object.keys(a), ['url']);
     assert.doesNotMatch(JSON.stringify([a, direcciones['web-1'].replace('nueva', '')]), /web|limpia/);
     assert.equal((await fetch(direcciones['web-1'])).status, 404, 'solo se puede pedir una copia');
-    const html = await (await fetch(a.url)).text(), js = await (await fetch(`${a.url}app.js`)).text();
-    for (const t of [html, js]) assert.doesNotMatch(t, /\b[WMS]\d{2}\b(?!:)|variante|trampa/i, 'la aplicación servida delata el banco');
+    for (const { url } of [a, await pedir('panaderia-1'), await pedir('biblioteca-1')]) for (const x of ['', 'app.js', 'estilo.css']) assert.doesNotMatch(await (await fetch(`${url}${x}`)).text(), /\b[WMSPBT]\d{2}\b(?!:)|variante|trampa/i, 'la aplicación servida delata el banco');
   } finally { await cerrar(); }
 });
 test('dos copias no comparten datos', async () => {

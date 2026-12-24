@@ -4,7 +4,7 @@
 
 Lo lee quien vaya a cambiar el código o a medir. No está en `AGENTS.md` porque Claude Code le enseña ese archivo a cada agente que se lanza, y los que se miden no pueden saber que hay un banco. Lo comprueba `test/aislamiento.test.mjs`.
 
-Un agente que usa una aplicación como un usuario, intenta romperla e informa. No arregla nada y no mira la seguridad. Trae el banco con el que se mide: tres aplicaciones inventadas con fallos metidos a propósito y un corrector que decide con código.
+Un agente que usa una aplicación como un usuario, intenta romperla e informa. No arregla nada y no mira la seguridad. Trae el banco con el que se mide, que son tres aplicaciones inventadas con fallos metidos a propósito y dos más de reserva, y un corrector que decide con código.
 
 **Este repo es público y no lleva datos.** Ni nombres de repos privados, ni informes o capturas de aplicaciones reales, ni datos de nadie: tampoco en tests, commits o PR. Las aplicaciones, personas y correos del banco son inventados. Los informes de una aplicación real se entregan a quien los pidió, no se suben; el único que hay es el de la aplicación inventada de `ejemplo/`. `pasadas/` no entra en git.
 
@@ -14,9 +14,9 @@ Un agente que usa una aplicación como un usuario, intenta romperla e informa. N
 |---|---|---|
 | `sistema/` | El tester: motor del navegador, servicio, papel del agente (`solo`), y el cierre sin modelo con su cobertura e informe. También los cinco papeles, que son un experimento descartado y no se borran, y la orden única: `probar.mjs`, con las copias (`copias.mjs`), el lanzamiento del agente (`agente.mjs`, `portero.mjs`) y la recogida de procesos (`procesos.mjs`, `vigilante.mjs`). **Es lo que se congela.** | Los agentes, solo a través de `t.mjs` |
 | `ejemplo/` | Una aplicación pequeña para la primera prueba, con sus fallos y un informe de muestra. No es del banco: no se mide con ella | El agente que la prueba no lee sus archivos |
-| `banco/` | Las tres aplicaciones, las fichas de fallos y trampas, la fábrica de copias y el corrector | Nunca los agentes |
+| `banco/` | Las tres aplicaciones y las dos de la reserva, las fichas de fallos y trampas, la fábrica de copias y el corrector | Nunca los agentes |
 | `referencias/` | Pulsar al azar. La otra referencia, el mismo modelo sin el sistema, es el papel `solo` de `sistema/`, que ahora es el tester | Nunca los agentes |
-| `medir/` | Telón que tapa el banco, auditor de los agentes y cuentas de cada ronda | Quien dirige |
+| `medir/` | Lanzar las rondas con la orden única (`orden.mjs`), auditor de los agentes, cuentas y tablas de cada ronda, y la guarda que no deja entrar en `mediciones/` el correo de la cuenta (`guardar.mjs`). El telón y el reloj son de las rondas lanzadas a mano | Quien dirige |
 | `mediciones/` | Todas las rondas medidas, también las malas. No se borran ni se pisan | Nunca los agentes |
 
 Qué hace cada archivo está en su cabecera: léela antes de tocarlo y cámbiala si cambias lo que hace.
@@ -41,9 +41,28 @@ Qué hace cada archivo está en su cabecera: léela antes de tocarlo y cámbiala
 
 ## Cómo se mide
 
-Solo en Linux, porque `medir/telon.sh` tapa carpetas con montajes. En los otros sistemas, del banco solo se pasan los tests.
+Solo en Linux. En los otros sistemas, del banco solo se pasan los tests.
 
 El banco son tres aplicaciones inventadas (una web de talleres, una despensa instalable que funciona sin conexión y un cuadrante de turnos con dos roles) con 48 fallos metidos a propósito y 13 trampas, que son cosas que parecen fallos y no lo son. Cada fallo es un parche que se quita solo. Van repartidos en seis variantes de ocho, más una limpia por aplicación.
+
+La reserva son dos aplicaciones más (los pedidos de una panadería y la biblioteca de un colegio), con 16 fallos y 4 trampas. Se escribieron con `sistema/` ya congelado y se cuentan aparte. **No se miran para cambiar el tester:** en cuanto se usen para eso, dejan de ser reserva.
+
+### Con la orden única
+
+Las rondas, su orden y las reglas están en `mediciones/README.md`, escritas antes de medir. No hace falta telón: el agente arranca en una carpeta vacía y no puede leer nada.
+
+```bash
+node medir/orden.mjs pasar reserva-1 --revisado <sha>    # sus pasadas, de una en una; con --una, solo la siguiente
+node medir/ronda.mjs corregir reserva-1                  # el mismo día; audita y guarda las cuentas A y B
+node medir/tablas.mjs                                    # rehace mediciones/tablas.md
+node medir/guardar.mjs                                   # antes de cada commit: que no vaya el correo de la cuenta
+```
+
+`pasar` sale con 2 si se ha acabado el uso y con 3 si tiene que mirarlo una persona. `node medir/orden.mjs estado` dice qué falta. Si se apaga la máquina a mitad, basta con volver a lanzarlo: anula la que estaba a medias y la repite.
+
+### A mano, como las rondas anteriores
+
+`medir/telon.sh` tapa el banco con montajes mientras trabajan los agentes.
 
 ```bash
 node banco/fabrica.mjs servir > direcciones.json                   # en segundo plano
@@ -58,7 +77,7 @@ node medir/tablas.mjs <carpeta con el registro de los subagentes>    # rehace me
 
 Los agentes se lanzan a mano, desde una conversación nueva de Claude Code que no hable del banco: Claude Code pasa al agente el último mensaje que se escribe en la conversación. Los pasos están en el README, «Paso a paso».
 
-Si una ronda se corta, `node medir/ronda.mjs reanudar direcciones.json mi-ronda` la deja lista para seguir. Se corrige el mismo día en que se hizo; si no, con el reloj de `medir/reloj.mjs`.
+Si una ronda se corta, `node medir/ronda.mjs reanudar direcciones.json mi-ronda` la deja lista para seguir. Eso no vale con la orden única, donde una pasada cortada se repite entera. Se corrige el mismo día en que se hizo; si no, con el reloj de `medir/reloj.mjs`.
 
 El corrector ejecuta cada guion tres veces desde cero. Es un acierto si falla siempre en su variante y pasa siempre al quitar un parche concreto. Se compararon tres cosas con el mismo tope de acciones: pulsar al azar, un agente solo y los cinco papeles.
 

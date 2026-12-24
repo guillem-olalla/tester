@@ -5,8 +5,14 @@
 // También suma sus tokens y su tiempo; un hueco de más de diez minutos sin que nadie haga nada es una pausa (se acabó el
 // uso, se reinició la máquina) y no cuenta.
 //   node medir/auditar.mjs <carpeta subagents de la sesión> [pasada …]
-import { readdirSync, readFileSync } from 'node:fs';
+// Eso era para los agentes lanzados a mano. Con la orden única (sistema/probar.mjs) el registro está en la carpeta de la
+// pasada y lo revisa `auditarPasada`. Ahí Claude Code deniega lo que no es su herramienta: un intento denegado no anula,
+// se cuenta. Anula lo que llegó a leer o ejecutar, y que haya contestado otro modelo que no sea el que se mide.
+//   node medir/auditar.mjs <carpeta de la pasada>
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { contador, deMas } from '../sistema/agente.mjs';
 import { HERRAMIENTA } from '../sistema/enlace.mjs';
 import { ordenPermitida as permitida } from '../sistema/portero.mjs';
 import { leerAgente } from '../sistema/registros.mjs';
@@ -76,4 +82,52 @@ export function auditar(carpeta, pasadas) {
   for (const p of Object.values(salida)) { p.minutos = minutosActivos(p.horas); p.anulada = p.fuera.length > 0; delete p.horas; }
   return salida;
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(JSON.stringify(auditar(process.argv[2], process.argv.slice(3)), null, 1));
+
+// — La orden única —
+export const MODELO = 'claude-opus-5-6';
+const esElSuyo = (m, modelo) => m === modelo || m === `${modelo}[1m]`;     // la marca de contexto largo no es otro modelo
+// Las respuestas con las que Claude Code dice que no ha hecho lo que se le pedía. Van al principio: lo que escribe una
+// orden que sí ha corrido viene detrás de «Exit code».
+const NO_CORRIO = /^(PreToolUse:\w+ hook error: Denegado|<tool_use_error>(Error: No such tool available|InputValidationError)|Permission to use )/;
+function denegado(r, dicho) {
+  if (!r?.is_error) return false;
+  return Boolean(dicho?.non_execution_kind || dicho?.input_invalid || dicho?.call_ended === 'target_unavailable' || dicho?.permission_decision?.decision === 'reject') || NO_CORRIO.test(textoDe(r.content));
+}
+
+export function auditarPasada(dir, { modelo = MODELO } = {}) {
+  const leer = (f) => { try { return JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')); } catch { return null; } }, informe = leer('informe.json'), pasada = leer('config.json')?.id, capturas = `${path.resolve(dir)}/capturas/`;
+  const fuera = [], denegados = [], lineas = [], respuestas = new Map(), dichos = new Map(), horas = [], cuenta = contador(); let llamadas = 0, inicios = 0, version, fin = null;
+  if (existsSync(`${dir}/agente.jsonl`)) { const l = readFileSync(`${dir}/agente.jsonl`, 'utf8').split('\n'), ultima = l.pop(); for (const x of l.filter(Boolean)) try { lineas.push(JSON.parse(x)); } catch { fuera.push('el registro del agente tiene una línea que no se puede leer'); } if (ultima.trim()) try { lineas.push(JSON.parse(ultima)); } catch { /* cortado a media línea */ } }
+  for (const l of lineas) {
+    cuenta.evento(l); const h = Date.parse(l.timestamp); if (h) horas.push(h);
+    if (l.type === 'user' && Array.isArray(l.message?.content)) for (const c of l.message.content) if (c.type === 'tool_result') respuestas.set(c.tool_use_id, c);
+    for (const m of l.tool_result_meta ?? []) dichos.set(m.id, m);
+    if (l.type === 'result') fin = l;
+  }
+  for (const l of lineas) {
+    if (l.type === 'system' && l.subtype === 'init') {
+      inicios++; version = l.claude_code_version; const mas = deMas(l); if (mas.length) fuera.push(`no arrancó aislado: ${mas.join('; ')}`);
+      if (`${path.resolve(l.cwd ?? '/')}/`.startsWith(RAIZ)) fuera.push('trabajaba dentro del repo');
+    }
+    fuera.push(...loQueDelata(l));
+    if (l.type !== 'assistant') continue;
+    for (const c of l.message.content ?? []) {
+      if (c.type !== 'tool_use') continue;
+      llamadas++; const que = `${c.name}: ${JSON.stringify(c.input ?? {}).slice(0, 300)}`;
+      if (denegado(respuestas.get(c.id), dichos.get(c.id))) { denegados.push(que); continue; }
+      if (c.name === 'Bash' && permitida(c.input?.command ?? '', pasada, 'solo', [HERRAMIENTA])) continue;
+      if (c.name === 'Read' && String(c.input?.file_path ?? '').startsWith(capturas) && /^[\w-]+\.png$/.test(c.input.file_path.slice(capturas.length))) continue;
+      fuera.push(`${que}${respuestas.has(c.id) ? '' : ' (no consta que se denegara)'}`);
+    }
+  }
+  if (!inicios) fuera.push('el registro del agente no está o no dice con qué arrancó');
+  // Quién ha contestado lo dicen el informe y el registro, y tienen que decir lo mismo. Lo que Claude Code haya gastado por
+  // su cuenta con otro modelo, sin contestar al agente, está en el total: se apunta y no anula.
+  const uso = cuenta.uso(), suyo = informe?.agente ?? {}, modelos = suyo.modelos ?? uso.modelos ?? {}, tokens = suyo.tokens ?? uso.tokens ?? { nuevos: 0, salida: 0, releidos: 0 }, todos = new Set([...Object.keys(modelos), ...Object.keys(uso.modelos ?? {})]);
+  for (const m of todos) if (!esElSuyo(m, modelo)) fuera.push(`ha contestado otro modelo: ${m}`);
+  if (inicios && !todos.size) fuera.push('no consta qué modelo ha contestado');
+  const aparte = Object.keys(fin?.modelUsage ?? {}).filter((m) => !esElSuyo(m, modelo) && !todos.has(m));
+  return { agentes: { solo: { registro: 'agente.jsonl', llamadas, ...tokens } }, fuera, denegados, modelos, ...(aparte.length && { otros_modelos: aparte }), claude_code: version, dia: horas.length ? new Date(Math.min(...horas)).toISOString().slice(0, 10) : null, tokens, ...((suyo.minimo ?? uso.minimo) && { tokens_minimo: true }), minutos: minutosActivos(horas), minutos_cierre: informe?.cierre?.minutos ?? null, corte: suyo.corte ?? null, anulada: fuera.length > 0 };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(JSON.stringify(existsSync(`${process.argv[2]}/config.json`) ? auditarPasada(process.argv[2]) : auditar(process.argv[2], process.argv.slice(3)), null, 1));

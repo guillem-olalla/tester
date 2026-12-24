@@ -46,3 +46,43 @@ Una ronda son seis variantes de ocho fallos: 48 fallos, 19 de ellos graves. Todo
 - **Los mensajes de quien dirige llegan a los agentes.** Claude Code pasa a cada agente que se lanza o se reanuda el último mensaje escrito en la conversación. Hasta ahora solo les había llegado uno, sin nada del banco. El auditor lo vigila desde el 24-12, igual que el estado de git: anula la pasada si alguno de los dos delata el banco. Con esa regla, las 24 pasadas que cuentan siguen valiendo. El estado de git no ha salido nunca en un registro, así que esa parte solo está probada con ejemplos hechos a mano.
 - **Las aplicaciones limpias no lo son del todo.** Tienen descuidos que nadie metió a propósito. Los encuentran todos y no se corrigen, para no cambiar el examen a mitad.
 - Los papeles del tester y el banco los escribió la misma sesión: la nota puede ser optimista.
+
+## La medición con la orden única: reglas escritas antes de medir
+
+Escritas el 24-12-2026, antes de lanzar ninguna pasada. Mide el tester tal como lo usa cualquiera, con `sistema/` congelado en `0bfccee`, sobre el banco de siempre y sobre una reserva de aplicaciones que el tester no ha visto.
+
+### La reserva
+
+- Son dos aplicaciones nuevas, los pedidos de una panadería y la biblioteca de un colegio. Cada una lleva ocho fallos y dos trampas. En total son 16 fallos, 9 de ellos graves, y 4 trampas.
+- La ha escrito otra conversación, que no hizo el tester. Al escribirla no leyó el papel del agente (`sistema/papeles/solo.md`) ni esta carpeta. **Pero es un modelo de la misma familia que el agente: la nota puede seguir siendo optimista.**
+- Cada guion falla con su fallo y pasa sin él, tres de tres: está en `reserva.json`.
+
+### Cómo se lanza
+
+- Orden: `reserva-1`, `reserva-2` y `reserva-3`, con las dos aplicaciones cada una, y después `banco-1`, con las seis variantes. Son 12 pasadas, de una en una y sin nada pesado al lado.
+- Cada pasada es `node sistema/probar.mjs --fabrica … --descripcion … --modelo claude-opus-5-6 --acciones 450 --minutos 60 --id <nombre al azar>`. La lanza `medir/orden.mjs`, que comprueba antes que `sistema/` es el congelado y que las aplicaciones son las revisadas. El agente arranca en una carpeta vacía, sin ver este repo.
+- Entre pasadas no se leen los avisos ni se cambia nada. Solo se mira si han terminado bien.
+- Cada ronda se corrige el mismo día, en cuanto acaba, y se guarda antes de empezar la siguiente.
+
+### Qué pasada cuenta
+
+- **Si llega a su propio tope de acciones o de tiempo, cuenta como está.**
+- **Si la corta el límite de uso, la red o la máquina, se anula.** Se guarda en `anuladas/` con el motivo y se repite entera con otro nombre. Que la máquina pierda el inicio de sesión de Claude Code es un corte de la máquina.
+- **Nunca se repite por un mal resultado.** Un corte que no sea de esos tres, como que el agente llene su memoria, cuenta como está y se dice.
+- **El auditor la anula** si el agente llegó a leer o ejecutar algo que no sea su herramienta o sus capturas, si no arrancó aislado o si contestó otro modelo que no sea `claude-opus-5-6`. También se guarda y se repite. Los intentos denegados no anulan, pero se cuentan. Si Claude Code gasta algo por su cuenta con otro modelo, sin contestar al agente, se apunta y no anula.
+- Si el programa no sabe qué ha pasado, para y lo mira una persona.
+- **Las cifras se publican salgan como salgan.**
+
+### Cómo se cuenta
+
+- De cada pasada salen dos cuentas:
+  - **A:** lo que sale como fallo en `informe.md`, que es lo que recibe quien usa el tester.
+  - **B:** todo lo anotado y no retirado, que es como se contó en las rondas anteriores. Para comparar con ellas vale esta.
+- «Visto y no repetido» no cuenta en ninguna. Se dice cuántos hay.
+- La reserva se cuenta aparte del banco: cada ronda sobre 16, y cuántos fallos salieron en las tres rondas, en alguna pero no en todas, y en ninguna.
+- Los avisos que fallan también en la aplicación limpia llevan una propuesta de veredicto, con el criterio de arriba y la marca `sin_confirmar` en `a-mano.json`. Los confirma el revisor. Hasta entonces cuentan como falsa alarma.
+- Los minutos de agente salen de las horas de su registro, como antes. La comprobación sin modelo va aparte.
+
+### El correo de quien lo lanza
+
+Al agente le llega el correo de la cuenta cuando se entra en Claude Code con suscripción: lo añade Claude Code al primer mensaje, y no se ha encontrado ninguna opción que lo quite. No le dice nada de los fallos, pero podría escribirlo en la aplicación o en un aviso. Por eso todo lo que `medir/` guarda aquí pasa por `medir/guardar.mjs`: si el texto lleva ese correo, no se guarda y se para. `node medir/guardar.mjs` mira también lo escrito a mano. El arreglo en `sistema/` va después de medir.
