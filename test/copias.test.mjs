@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pedirCopia } from '../sistema/copia.mjs';
 import { crearFabrica } from '../sistema/copias.mjs';
+import { descendientes } from '../sistema/procesos.mjs';
 import { hasta, vivosCon } from './api-falsa.mjs';
 
 const WINDOWS = process.platform === 'win32', base = mkdtempSync(path.join(tmpdir(), 'pruebas-copias-')), app = path.join(base, 'app'), fuera = path.join(base, 'de-verdad'), marca = path.basename(base);
@@ -69,6 +70,13 @@ test('si no arranca se dice por qué, con lo último que escribió, y no queda n
 });
 test('{puerto} en la orden, para la que no mira PORT', async () => con({ orden: `node -e "require('http').createServer((q,r)=>r.end('hola')).listen({puerto})"` }, async (f) => { assert.equal(await (await fetch((await f.nueva()).url)).text(), 'hola'); }));
 
+test('en Windows se sigue a los hijos aunque su padre haya muerto, y no se cierra a quien reutiliza un número', () => {
+  const p = (pid, padre, nacido) => ({ pid, padre, nacido }), de = (l, desde = 10000) => descendientes(l, 5, desde).sort((a, b) => a - b);
+  assert.deepEqual(de([p(5, 1, 9990), p(6, 5, 10100), p(7, 6, 10200), p(8, 1, 10300)]), [5, 6, 7]);
+  assert.deepEqual(de([p(6, 5, 10100), p(7, 6, 10200), p(8, 1, 10300)]), [6, 7], 'la raíz ya no está');
+  assert.deepEqual(de([p(5, 1, 20000), p(6, 5, 10100), p(9, 5, 20100)]), [6], 'el 5 de ahora es de otro, y el 9 es suyo');
+  assert.deepEqual(de([p(5, 1, 9990), p(6, 5, 200), p(7, 6, 300)]), [5], 'el 6 es de antes: su padre era otro 5');
+});
 test('si matan de golpe a quien lanzó las copias, el vigilante las cierra y las borra', { timeout: 60000 }, async () => {
   const url = (x) => JSON.stringify(pathToFileURL(fileURLToPath(new URL(`../sistema/${x}`, import.meta.url))).href), antes = readdirSync(tmpdir());
   const h = spawn(process.execPath, ['--input-type=module', '-e', `const { crearFabrica } = await import(${url('copias.mjs')}), { crearVigilante } = await import(${url('procesos.mjs')});

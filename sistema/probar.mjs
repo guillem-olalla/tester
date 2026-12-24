@@ -73,9 +73,9 @@ export async function probar(op, { decir = console.log, senal } = {}) {
 
     decir(`Aplicación: ${descripcion}\nModelo: ${modelo}, con Claude Code ${version}\nTopes del agente: ${conf.acciones} acciones y ${conf.minutos} minutos\nTopes de la comprobación, que no usa modelo: ${TOPE.acciones} acciones y ${TOPE.minutos} minutos\n`);
     mkdirSync(`${dir}/capturas`, { recursive: true }); writeFileSync(`${dir}/config.json`, JSON.stringify(conf, null, 1));
-    const socket = socketDe(PASADAS, id), s = arrancarServicio(socket, { stdio: ['ignore', 'pipe', 'inherit'], ...aparte }); vigilante.abre(s.pid);
+    const socket = socketDe(PASADAS, id), s = arrancarServicio(socket, { stdio: ['ignore', 'pipe', 'inherit'], ...aparte }), desde = Date.now(); vigilante.abre(s.pid);
     const parado = new Promise((ok) => s.on('exit', ok));
-    cierres.push(async () => { await matarArbol(s.pid, 5000); await parado; vigilante.cierra(s.pid); if (!WINDOWS) rmSync(socket, { force: true }); });
+    cierres.push(async () => { await matarArbol(s.pid, { plazo: 5000, desde }); await parado; vigilante.cierra(s.pid); if (!WINDOWS) rmSync(socket, { force: true }); });
     await new Promise((ok, mal) => { let t = ''; s.stdout.on('data', (x) => { t += x; if (t.includes('listo')) ok(); }); parado.then((c) => mal(new Error(`el servicio no ha arrancado (código ${c})`))); });
 
     const estado = () => { try { return JSON.parse(readFileSync(`${dir}/estado.json`, 'utf8')); } catch { return null; } }, gastadas = (e) => Object.values(e?.gastadas ?? {}).reduce((a, b) => a + b, 0);

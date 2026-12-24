@@ -28,9 +28,29 @@ async function familia(raiz) {
 }
 const avisar = (pids, senal) => { for (const p of pids) try { process.kill(p, senal); } catch { /* ya no estaba */ } };
 
+// En Windows no hay grupos y un proceso no se entera de que su padre ha muerto, así que se busca por la tabla, aunque la raíz
+// ya no esté: «taskkill /T» no sabe seguir desde un muerto, y Windows cierra a los hijos directos de quien muere de golpe.
+// Allí los números se reutilizan enseguida: solo cuenta lo que encaja por fecha, para no cerrar nada de otro.
+export function descendientes(todos, raiz, desde) {
+  const el = todos.find((p) => p.pid === raiz), suya = el && el.nacido <= desde + 100, suyos = new Map(suya ? [[raiz, el.nacido]] : []);
+  if (!suya) for (const p of todos) if (p.padre === raiz && p.nacido >= desde - 5000 && (!el || p.nacido < el.nacido)) suyos.set(p.pid, p.nacido);
+  for (let antes = -1; antes !== suyos.size;) { antes = suyos.size; for (const p of todos) if (!suyos.has(p.pid) && suyos.has(p.padre) && p.nacido >= suyos.get(p.padre)) suyos.set(p.pid, p.nacido); }
+  return [...suyos.keys()];
+}
+const TABLA = 'Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,CreationDate | Where-Object CreationDate | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $(([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds())" }';
+async function matarEnWindows(raiz, desde) {
+  for (let vez = 0; vez < 4; vez++) {                          // hasta que no quede nadie: uno puede arrancar a otro mientras se le cierra
+    const todos = (await correr('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', TABLA])).split('\n').map((l) => l.trim().split(' ').map(Number)).filter((x) => x.length === 3).map(([pid, padre, nacido]) => ({ pid, padre, nacido }));
+    if (!todos.length) return void await correr('taskkill', ['/PID', String(raiz), '/T', '/F']);     // sin PowerShell, lo que se pueda
+    const quedan = descendientes(todos, raiz, desde).filter((p) => p !== process.pid); if (!quedan.length) return;
+    avisar(quedan, 'SIGKILL');
+  }
+}
+
 // `raiz` tiene que haberse arrancado con aparte(): en Linux y macOS es la cabeza de su propio grupo.
-export async function matarArbol(raiz, plazo = 2000) {
-  if (WINDOWS) return void await correr('taskkill', ['/PID', String(raiz), '/T', '/F']);
+// `desde` es cuándo se arrancó, en milisegundos.
+export async function matarArbol(raiz, { plazo = 2000, desde = Date.now() } = {}) {
+  if (WINDOWS) return matarEnWindows(raiz, desde);
   const hasta = Date.now() + plazo; let quedan = await familia(raiz);
   avisar(quedan, 'SIGTERM');
   while (quedan.length && Date.now() < hasta) { await dormir(50); const vivos = await familia(raiz), ids = new Set((await tabla()).map((p) => p.pid)); quedan = [...new Set([...vivos, ...quedan.filter((p) => ids.has(p))])]; }

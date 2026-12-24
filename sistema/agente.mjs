@@ -77,11 +77,11 @@ export function contador() {
 export async function lanzarAgente({ encargo, pasada, agente = 'solo', dir, modelo = MODELO, minutos, socket, senal, vigilante, claude = buscarClaude(), alEmpezar = () => {}, margen = 3, portero }) {
   const raiz = mkdtempSync(path.join(tmpdir(), 'agente-')), vacia = path.join(raiz, 'vacia'), ajustes = path.join(raiz, 'ajustes.json'), capturas = barras(path.resolve(dir, 'capturas')); vigilante?.abre(raiz);
   mkdirSync(vacia); mkdirSync(capturas, { recursive: true }); writeFileSync(ajustes, JSON.stringify(ajustesDe({ pasada, agente, capturas, portero })));
-  const h = spawn(claude, argumentos({ modelo, ajustes, capturas }), { cwd: vacia, env: entornoDe({ socket, minutos }), stdio: 'pipe', ...aparte });
+  const h = spawn(claude, argumentos({ modelo, ajustes, capturas }), { cwd: vacia, env: entornoDe({ socket, minutos }), stdio: 'pipe', ...aparte }), desde = Date.now();
   if (h.pid) vigilante?.abre(h.pid);
   const cuenta = contador(), registro = createWriteStream(`${dir}/agente.jsonl`); let corte = null, final = null, errores = '', resto = '', empezado = false, parando = null;
   // Primero se le pide que acabe, para que cuente lo que ha gastado; si no hace caso, se cierra a la fuerza.
-  const parar = (motivo) => { corte ??= motivo; parando ??= (async () => { if (WINDOWS || h.exitCode !== null) return matarArbol(h.pid); h.kill('SIGINT'); await new Promise((ok) => { const r = setTimeout(ok, 5000); h.on('exit', () => { clearTimeout(r); ok(); }); }); await matarArbol(h.pid); })(); };
+  const parar = (motivo) => { corte ??= motivo; parando ??= (async () => { if (WINDOWS || h.exitCode !== null) return matarArbol(h.pid, { desde }); h.kill('SIGINT'); await new Promise((ok) => { const r = setTimeout(ok, 5000); h.on('exit', () => { clearTimeout(r); ok(); }); }); await matarArbol(h.pid, { desde }); })(); };
   const alCortar = () => parar('se interrumpió la pasada'); if (senal?.aborted) alCortar(); senal?.addEventListener('abort', alCortar);
   const reloj = setTimeout(() => parar(`se pasó de los ${minutos} minutos`), (minutos + margen) * 60000);
   h.stdin.on('error', () => {}); h.stdin.end(encargo); h.stderr.on('data', (x) => { errores = (errores + x).slice(-2000); });
@@ -94,7 +94,7 @@ export async function lanzarAgente({ encargo, pasada, agente = 'solo', dir, mode
     }
   });
   const codigo = await new Promise((ok) => { h.on('close', ok); h.on('exit', (c) => setTimeout(ok, 2000, c)); h.on('error', (e) => { errores += e.message; ok(-1); }); });
-  clearTimeout(reloj); senal?.removeEventListener('abort', alCortar); await parando; if (h.pid) { await matarArbol(h.pid); vigilante?.cierra(h.pid); }
+  clearTimeout(reloj); senal?.removeEventListener('abort', alCortar); await parando; if (h.pid) { await matarArbol(h.pid, { desde }); vigilante?.cierra(h.pid); }
   await new Promise((ok) => registro.end(ok)); rmSync(raiz, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); vigilante?.cierra(raiz);
   if (!corte && (codigo !== 0 || final?.is_error || !final)) corte = `Claude Code dice: ${String(final?.result ?? errores.trim() ?? '').replace(/\s+/g, ' ').slice(0, 400) || `código ${codigo}`}`;
   return { uso: cuenta.uso(), corte };

@@ -78,7 +78,7 @@ export async function crearFabrica({ carpeta, orden, variables, datos, arranque 
     const salida = openSync(registro, 'a');
     // La entrada se deja abierta: hay servidores de desarrollo que se apagan si se les cierra.
     const hijo = spawn(orden.replaceAll('{puerto}', String(puerto)), { shell: true, cwd: app, env: entorno({ dir, puerto, variables }), stdio: ['pipe', salida, salida], ...aparte });
-    closeSync(salida); hijo.stdin.on('error', () => {}); c.pid = hijo.pid; vivas.set(id, c); if (c.pid) vigilante?.abre(c.pid);
+    closeSync(salida); hijo.stdin.on('error', () => {}); c.pid = hijo.pid; c.desde = Date.now(); vivas.set(id, c); if (c.pid) vigilante?.abre(c.pid);
     let fin = null; hijo.on('exit', (codigo, senal) => { fin ??= `se ha cerrado al arrancar (${senal ?? `código ${codigo}`})`; }); hijo.on('error', (e) => { fin ??= e.message; });
     const hasta = Date.now() + arranque * 1000;
     while (!fin && !cerrada && Date.now() < hasta) { c.url = await contesta(puerto, Math.max(1000, hasta - Date.now())); if (c.url) break; await dormir(100); }
@@ -91,7 +91,7 @@ export async function crearFabrica({ carpeta, orden, variables, datos, arranque 
   }
   async function cerrarCopia(id) {
     const c = vivas.get(id); if (!c) return; vivas.delete(id);
-    if (c.pid) { await matarArbol(c.pid); vigilante?.cierra(c.pid); }
+    if (c.pid) { await matarArbol(c.pid, { desde: c.desde }); vigilante?.cierra(c.pid); }
     try { rmSync(c.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* la borra el cierre de la fábrica o el vigilante */ }
   }
 
