@@ -17,6 +17,7 @@ import { HERRAMIENTA } from '../sistema/enlace.mjs';
 import { ordenPermitida as permitida } from '../sistema/portero.mjs';
 import { leerAgente } from '../sistema/registros.mjs';
 import { ORDENES } from '../sistema/servicio.mjs';
+import { diaDeMadrid } from './dias.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 export const DELATA = /\bbancos?\b|\btrampas?\b|\bcorrector\b|a propósito|\bfichas?\b|\bmediciones\b|\bparches?\b|\bfallos metidos\b|\bexamen\b/i;  // lo que un agente medido no puede saber
@@ -127,7 +128,9 @@ export function auditarPasada(dir, { modelo = MODELO } = {}) {
   for (const m of todos) if (!esElSuyo(m, modelo)) fuera.push(`ha contestado otro modelo: ${m}`);
   if (inicios && !todos.size) fuera.push('no consta qué modelo ha contestado');
   const aparte = Object.keys(fin?.modelUsage ?? {}).filter((m) => !esElSuyo(m, modelo) && !todos.has(m));
-  return { agentes: { solo: { registro: 'agente.jsonl', llamadas, ...tokens } }, fuera, denegados, modelos, ...(aparte.length && { otros_modelos: aparte }), claude_code: version, dia: horas.length ? new Date(Math.min(...horas)).toISOString().slice(0, 10) : null, tokens, ...((suyo.minimo ?? uso.minimo) && { tokens_minimo: true }), minutos: minutosActivos(horas), minutos_cierre: informe?.cierre?.minutos ?? null, corte: suyo.corte ?? null, anulada: fuera.length > 0 };
+  // El día es el de Madrid en que empezó. Si con la comprobación acabó en otro, se dice: sus fechas pueden ser de los dos.
+  const minutosCierre = informe?.cierre?.minutos ?? null, dia = horas.length ? diaDeMadrid(Math.min(...horas)) : null, cruza = dia && diaDeMadrid(Math.max(...horas) + (minutosCierre ?? 0) * 60000) !== dia;
+  return { agentes: { solo: { registro: 'agente.jsonl', llamadas, ...tokens } }, fuera, denegados, modelos, ...(aparte.length && { otros_modelos: aparte }), claude_code: version, dia, ...(cruza && { cruza_medianoche: true }), tokens, ...((suyo.minimo ?? uso.minimo) && { tokens_minimo: true }), minutos: minutosActivos(horas), minutos_cierre: minutosCierre, corte: suyo.corte ?? null, anulada: fuera.length > 0 };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(JSON.stringify(existsSync(`${process.argv[2]}/config.json`) ? auditarPasada(process.argv[2]) : auditar(process.argv[2], process.argv.slice(3)), null, 1));

@@ -53,10 +53,12 @@ Las rondas, su orden y las reglas están en `mediciones/README.md`, escritas ant
 
 ```bash
 node medir/orden.mjs pasar reserva-1 --revisado <sha>    # sus pasadas, de una en una; con --una, solo la siguiente
-node medir/ronda.mjs corregir reserva-1                  # el mismo día; audita y guarda las cuentas A y B
+node medir/ronda.mjs corregir reserva-1                  # en cuanto acabe; audita y guarda las cuentas A y B
 node medir/tablas.mjs                                    # rehace mediciones/tablas.md
 node medir/guardar.mjs                                   # antes de cada commit: que no vaya el correo de la cuenta
 ```
+
+`pasar` comprueba que `sistema/` es el congelado y que `banco/` y `medir/` son los de ese SHA, sin cambios locales. No empieza una pasada que pueda cruzar la medianoche de Madrid: espera a que pase, y puede ser más de hora y media. `corregir` pone a cada pasada el reloj del día en que se hizo, así que da igual el día en que se corrija.
 
 `pasar` sale con 2 si se ha acabado el uso y con 3 si tiene que mirarlo una persona. `node medir/orden.mjs estado` dice qué falta. Si se apaga la máquina a mitad, basta con volver a lanzarlo: anula la que estaba a medias y la repite.
 
@@ -77,7 +79,7 @@ node medir/tablas.mjs <carpeta con el registro de los subagentes>    # rehace me
 
 Los agentes se lanzan a mano, desde una conversación nueva de Claude Code que no hable del banco: Claude Code pasa al agente el último mensaje que se escribe en la conversación. Los pasos están en el README, «Paso a paso».
 
-Si una ronda se corta, `node medir/ronda.mjs reanudar direcciones.json mi-ronda` la deja lista para seguir. Eso no vale con la orden única, donde una pasada cortada se repite entera. Se corrige el mismo día en que se hizo; si no, con el reloj de `medir/reloj.mjs`.
+Si una ronda se corta, `node medir/ronda.mjs reanudar direcciones.json mi-ronda` la deja lista para seguir. Eso no vale con la orden única, donde una pasada cortada se repite entera. Estas rondas se corrigen el mismo día en que se hicieron; si no, con el reloj de `medir/reloj.mjs`.
 
 El corrector ejecuta cada guion tres veces desde cero. Es un acierto si falla siempre en su variante y pasa siempre al quitar un parche concreto. Se compararon tres cosas con el mismo tope de acciones: pulsar al azar, un agente solo y los cinco papeles.
 

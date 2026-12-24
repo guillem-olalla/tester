@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const base = realpathSync(mkdtempSync(path.join(tmpdir(), 'medir-t-'))); process.env.TESTER_PASADAS = `${base}/pasadas/`;    // antes de cargar nada que lo lea
 const { apiFalsa, entornoFalso, personaCompleta, SIN_CLAUDE } = await import('./api-falsa.mjs');
-const { auditarPasada } = await import('../medir/auditar.mjs'), { comoAcabo, crearMedida, RONDAS, TOPES } = await import('../medir/orden.mjs');
+const { auditarPasada } = await import('../medir/auditar.mjs'), { comoAcabo, comprobarCongelado, crearMedida, RONDAS, TOPES } = await import('../medir/orden.mjs');
 const { cifras, corregirRonda, cuentaA } = await import('../medir/ronda.mjs'), { reparto, tablasDeLaOrden, textoDeTablas } = await import('../medir/tablas.mjs');
 const { crearGuarda } = await import('../medir/guardar.mjs'), { HERRAMIENTA } = await import('../sistema/enlace.mjs'), { leerBanco } = await import('../banco/fabrica.mjs');
+const { mediodiaDe } = await import('../medir/dias.mjs');
 const RAIZ = new URL('../', import.meta.url), linux = process.platform !== 'linux' && 'solo se mide en Linux', skip = linux || SIN_CLAUDE, banco = await leerBanco();
 let persona; before(() => { persona = personaCompleta(); }); after(() => { persona.borrar(); rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
 const lee = (f) => JSON.parse(readFileSync(f, 'utf8')), ficha = (app, id) => banco[app].fallos.find((f) => f.id === id);
@@ -63,7 +65,7 @@ test('su propio tope cuenta; el uso, la red y la máquina anulan; y lo que no se
 const quien = (pedido) => /<orden> ([\w-]+) solo,/.exec(pedido)[1];
 function medida(nombre, usos, ids) {
   const carpeta = `${base}/${nombre}`; mkdirSync(carpeta); const dicho = [], listas = {}, m = { carpeta, dicho };
-  m.abrir = async () => { m.api = await apiFalsa((pedido) => (listas[quien(pedido)] ??= usos[quien(pedido)](quien(pedido)))); m.medida = crearMedida({ carpeta, entorno: entornoFalso(m.api, persona), nombre: () => ids.shift(), congelado: () => {}, topes: { acciones: 60, minutos: 5 }, decir: (x) => dicho.push(x), guarda: crearGuarda({ carpeta, correos: ['persona@ejemplo.example'] }) }); return m; };
+  m.abrir = async () => { m.api = await apiFalsa((pedido) => (listas[quien(pedido)] ??= usos[quien(pedido)](quien(pedido)))); m.medida = crearMedida({ carpeta, entorno: entornoFalso(m.api, persona), nombre: () => ids.shift(), congelado: () => {}, ahora: () => mediodiaDe('2026-12-24'), topes: { acciones: 60, minutos: 5 }, decir: (x) => dicho.push(x), guarda: crearGuarda({ carpeta, correos: ['persona@ejemplo.example'] }) }); return m; };
   return m;
 }
 test('una ronda entera: lanza en su orden, audita, corrige, da las dos cuentas y no enseña ningún aviso', { skip, timeout: 240000 }, async () => {
@@ -96,6 +98,16 @@ test('si se acaba el uso, se anula con su motivo, se guarda y se para; al volver
     writeFileSync(marca, JSON.stringify({ ronda: 'reserva-1', variante: 'panaderia-1', id: 'p-caida', pid: 999999999 }));     // como si se hubiera apagado la máquina en otra
     assert.equal(await m.medida.pasar('reserva-1', { una: true }), 0, m.dicho.join('\n')); assert.deepEqual(lee(`${m.carpeta}/reserva-1.pasadas.json`), { 'p-otra1': 'panaderia-1' }); assert.match(lee(`${m.carpeta}/anuladas/reserva-1-panaderia-1-p-caida.json`).motivo, /se paró la máquina/);
   } finally { await m.api.cerrar(); }
+});
+
+// — Lo revisado —
+test('--revisado: sistema/, banco/ entero y medir/ son los revisados, sin cambios locales', { skip: linux }, () => {
+  const raiz = `${base}/repo`, git = (...a) => { const r = spawnSync('git', ['-C', raiz, '-c', 'user.name=x', '-c', 'user.email=x@ejemplo.example', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); }, pone = (f, t) => { mkdirSync(path.dirname(`${raiz}/${f}`), { recursive: true }); writeFileSync(`${raiz}/${f}`, t); };
+  for (const f of ['sistema/a.mjs', 'banco/corrector.mjs', 'banco/apps/x/app.js', 'medir/ronda.mjs', 'mediciones/a.json']) pone(f, '1'); git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'uno'); const sha = git('rev-parse', 'HEAD'), mira = (s = sha) => comprobarCongelado(s, { raiz, congelado: sha });
+  mira(); pone('mediciones/a.json', '2'); mira(); assert.throws(() => mira(undefined + ''), /di con --revisado/); assert.throws(() => mira('0123456789'), /banco\/ no es el de/, 'un SHA que no está');
+  for (const [f, re] of [['sistema/a.mjs', /sistema\/ no es/], ['banco/corrector.mjs', /banco\/ no es/], ['banco/apps/x/app.js', /banco\/ no es/], ['medir/ronda.mjs', /medir\/ no es/]]) { pone(f, '2'); assert.throws(() => mira(), re, f); pone(f, '1'); mira(); }
+  pone('medir/nuevo.mjs', 'x'); assert.throws(() => mira(), /medir\/ no es/, 'un archivo sin guardar también'); rmSync(`${raiz}/medir/nuevo.mjs`);
+  pone('banco/corrector.mjs', '2'); git('commit', '-qam', 'dos'); assert.throws(() => mira(), /banco\/ no es/, 'aunque esté en un commit'); comprobarCongelado(git('rev-parse', 'HEAD'), { raiz, congelado: sha });
 });
 
 // — Las cuentas y las tablas —

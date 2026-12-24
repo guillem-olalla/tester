@@ -60,9 +60,19 @@ Escritas el 24-12-2026, antes de lanzar ninguna pasada. Mide el tester tal como 
 ### Cómo se lanza
 
 - Orden: `reserva-1`, `reserva-2` y `reserva-3`, con las dos aplicaciones cada una, y después `banco-1`, con las seis variantes. Son 12 pasadas, de una en una y sin nada pesado al lado.
-- Cada pasada es `node sistema/probar.mjs --fabrica … --descripcion … --modelo claude-opus-5-6 --acciones 450 --minutos 60 --id <nombre al azar>`. La lanza `medir/orden.mjs`, que comprueba antes que `sistema/` es el congelado y que las aplicaciones son las revisadas. El agente arranca en una carpeta vacía, sin ver este repo.
+- Cada pasada es `node sistema/probar.mjs --fabrica … --descripcion … --modelo claude-opus-5-6 --acciones 450 --minutos 60 --id <nombre al azar>`. La lanza `medir/orden.mjs`, que comprueba antes de cada una que `sistema/` es el congelado y que `banco/` y `medir/` son los revisados, sin cambios locales. El agente arranca en una carpeta vacía, sin ver este repo.
 - Entre pasadas no se leen los avisos ni se cambia nada. Solo se mira si han terminado bien.
-- Cada ronda se corrige el mismo día, en cuanto acaba, y se guarda antes de empezar la siguiente.
+- Cada ronda se corrige en cuanto acaba y se guarda antes de empezar la siguiente. **Cada pasada se corrige con la fecha del día en que se hizo**, como se explica abajo.
+
+### La fecha
+
+Esta regla sustituye a la de corregir cada ronda el mismo día. Se cambió el 24-12-2026, en la revisión y antes de lanzar ninguna pasada.
+
+- **Por qué:** los datos de las aplicaciones se mueven con la fecha, y un guion que lleva una escrita solo vale el día en que se hizo. Se comprobó con P05: acierto con el reloj del 24 y «a mano» con el del 25.
+- **El día es el de Madrid,** que es como cuentan los días las aplicaciones y el tester, sea cual sea la hora de la máquina. Sale de la primera hora del registro del agente y se guarda en `uso.dia`.
+- **Cómo se corrige:** `medir/ronda.mjs` junta las pasadas de cada día y las corrige en un proceso aparte, con el reloj de Node y el del navegador puestos en el mediodía de ese día (`medir/reloj.mjs`). Da igual cuándo se corrija, cuánto se tarde o que la ronda se haya partido en varios días.
+- **Una pasada tiene que caber en un día.** Puede durar 98 minutos: los 60 de su tope, 3 de margen, los 30 de la comprobación y 5 para arrancar y cerrar. Si al ir a empezarla ya no cabe antes de la medianoche, se espera a que pase y se dice.
+- Si aun así la cruza, se para y la mira una persona. Si la da por buena, se corrige con el día en que empezó.
 
 ### Qué pasada cuenta
 

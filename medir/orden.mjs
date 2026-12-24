@@ -4,7 +4,9 @@
 //   node medir/orden.mjs aceptar <ronda>                          da por buena la que se quedó parada, si quien la mira dice que cuenta
 //   node medir/orden.mjs estado                                   qué hay hecho y qué falta
 // Las rondas y su orden están en RONDAS. Una ronda no empieza hasta que la anterior está corregida. Antes de lanzar se
-// comprueba que sistema/ es el congelado y que las aplicaciones son las que se revisaron (--revisado).
+// comprueba que sistema/ es el congelado y que banco/ y medir/ son los que se revisaron (--revisado), sin cambios locales.
+// Una pasada tiene que caber entera en un día de Madrid: si podría cruzar la medianoche, se espera a que pase y se dice; si
+// aun así la cruza, se para. `pasar` puede tardar por eso más de hora y media en lanzar la siguiente.
 // Al terminar cada pasada se decide con código si cuenta (`comoAcabo`), se audita y, si hay que anularla, se guarda en
 // mediciones/anuladas/ con su motivo y se repite entera con otro nombre. Las reglas están en mediciones/README.md.
 // Sale con 0 si ha hecho lo que tenía que hacer; con 2 si se ha acabado el uso; con 3 si tiene que mirarlo una persona.
@@ -14,14 +16,19 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFi
 import { fileURLToPath } from 'node:url';
 import { leerRegistro } from '../banco/rastro.mjs';
 import { leerBanco, servir, variantes } from '../banco/fabrica.mjs';
+import { TOPE } from '../sistema/cierre.mjs';
 import { PASADAS } from '../sistema/enlace.mjs';
 import { auditarPasada, MODELO } from './auditar.mjs';
+import { diaDeMadrid, hastaMedianoche, horaDeMadrid } from './dias.mjs';
 import { CorreoDentro, crearGuarda, MEDICIONES } from './guardar.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), leer = (f) => JSON.parse(readFileSync(f, 'utf8'));
 export const CONGELADO = '0bfccee', TOPES = { acciones: 450, minutos: 60 };
 const LA_RESERVA = ['panaderia-1', 'biblioteca-1'], EL_BANCO = ['web-1', 'web-2', 'movil-1', 'movil-2', 'saas-1', 'saas-2'];
 export const RONDAS = { 'reserva-1': LA_RESERVA, 'reserva-2': LA_RESERVA, 'reserva-3': LA_RESERVA, 'banco-1': EL_BANCO };
+// Lo más que puede durar una pasada: su tope, los minutos de margen que se dan al agente para que acabe (`margen`, en
+// sistema/agente.mjs), el tope de la comprobación y un poco para arrancar y cerrar.
+export const MARGEN = 3, HOLGURA = 5, duraComoMucho = (minutos) => (minutos + MARGEN + TOPE.minutos + HOLGURA) * 60000;
 const SEGUIDAS = 3;                                           // tantas anuladas seguidas no son mala suerte: se para
 
 // Por qué se cortó, según lo que dijo Claude Code o la orden. Lo que no es de estos tres no se anula: cuenta como está.
@@ -54,15 +61,15 @@ export function comoAcabo({ informe, codigo, matada, salida = '', ultimo }) {
   return { cuenta: true, ...(tope && { tope }), ...(corte && { corte: corto(corte) }) };
 }
 
-export function comprobarCongelado(revisado) {
-  const git = (...a) => spawnSync('git', ['-C', RAIZ, ...a], { encoding: 'utf8' }), igual = (sha, ...que) => git('diff', '--quiet', sha, '--', ...que).status === 0 && !git('status', '--porcelain', '--ignored', '--', ...que).stdout.trim();
-  if (!igual(CONGELADO, 'sistema')) throw new Error(`sistema/ no es el de ${CONGELADO}`);
+export function comprobarCongelado(revisado, { raiz = RAIZ, congelado = CONGELADO } = {}) {
+  const git = (...a) => spawnSync('git', ['-C', raiz, ...a], { encoding: 'utf8' }), igual = (sha, ...que) => git('diff', '--quiet', sha, '--', ...que).status === 0 && !git('status', '--porcelain', '--ignored', '--', ...que).stdout.trim();
+  if (!igual(congelado, 'sistema')) throw new Error(`sistema/ no es el de ${congelado}`);
   if (!/^[0-9a-f]{7,40}$/.test(revisado ?? '')) throw new Error('di con --revisado el SHA que se revisó');
-  if (!igual(revisado, 'banco/apps')) throw new Error(`las aplicaciones del banco no son las de ${revisado}`);
+  for (const x of ['banco', 'medir']) if (!igual(revisado, x)) throw new Error(`${x}/ no es el de ${revisado}, o tiene cambios sin guardar`);
 }
 
-// Todo lo que toca el disco de una ronda. `carpeta`, `entorno`, `nombre` y `congelado` se cambian en los tests.
-export function crearMedida({ carpeta = MEDICIONES, entorno = process.env, nombre = () => `p-${randomBytes(3).toString('hex')}`, congelado = comprobarCongelado, topes = TOPES, decir = console.log, guarda = crearGuarda({ carpeta }) } = {}) {
+// Todo lo que toca el disco de una ronda. Lo que recibe se cambia en los tests: el reloj, la espera y hasta la pasada (`lanza`).
+export function crearMedida({ carpeta = MEDICIONES, entorno = process.env, nombre = () => `p-${randomBytes(3).toString('hex')}`, congelado = comprobarCongelado, topes = TOPES, ahora = Date.now, esperar = (ms) => new Promise((ok) => setTimeout(ok, ms)), lanza, decir = console.log, guarda = crearGuarda({ carpeta }) } = {}) {
   const archivo = (r) => `${r}.pasadas.json`, hechas = (r) => (existsSync(`${carpeta}/${archivo(r)}`) ? leer(`${carpeta}/${archivo(r)}`) : {}), marca = `${PASADAS}en-curso.json`, enCurso = () => (existsSync(marca) ? leer(marca) : null);
   const faltan = (r) => { const h = new Set(Object.values(hechas(r))); return RONDAS[r].filter((v) => !h.has(v)); };
   const exigir = (r) => { if (!RONDAS[r]) throw new Error(`no conozco la ronda ${r}: ${Object.keys(RONDAS).join(', ')}`); };
@@ -92,6 +99,13 @@ export function crearMedida({ carpeta = MEDICIONES, entorno = process.env, nombr
     return { ...comoAcabo({ informe: json('informe.json'), codigo, matada, salida, ultimo }), parar, dir };
   }
 
+  // Se mira el reloj cada minuto, y no se confía en una sola espera larga: la máquina puede pararse por medio.
+  async function queQuepaEnElDia(ronda, variante) {
+    const dura = duraComoMucho(topes.minutos), dia = diaDeMadrid(ahora()); if (hastaMedianoche(ahora()) > dura) return;
+    decir(`${ronda} ${variante}: son las ${horaDeMadrid(ahora())} en Madrid y una pasada puede durar ${dura / 60000} minutos. Espera a que pase la medianoche`);
+    while (diaDeMadrid(ahora()) === dia) await esperar(Math.min(60000, hastaMedianoche(ahora()) + 1000));
+  }
+
   async function pasar(ronda, { revisado, una = false } = {}) {
     exigir(ronda); congelado(revisado);
     const previa = Object.keys(RONDAS)[Object.keys(RONDAS).indexOf(ronda) - 1]; if (previa && !existsSync(`${carpeta}/${previa}.json`)) throw new Error(`antes va ${previa}, y no está corregida`);
@@ -100,7 +114,9 @@ export function crearMedida({ carpeta = MEDICIONES, entorno = process.env, nombr
     const banco = await leerBanco(), f = await servir(banco, RONDAS[ronda]); let anuladas = 0;
     try {
       for (let v; (v = faltan(ronda)[0]);) {
-        const p = { ronda, variante: v, id: nombre() }, r = await lanzar(p, banco, f.direcciones[v]);
+        await queQuepaEnElDia(ronda, v); congelado(revisado);    // otra vez: entre pasadas tampoco puede cambiar nada
+        const p = { ronda, variante: v, id: nombre() }, dia = diaDeMadrid(ahora()), r = await (lanza ?? lanzar)(p, banco, f.direcciones[v]), acaba = diaDeMadrid(ahora());
+        if (r.cuenta && acaba !== dia) r.mirar = `cruzó la medianoche de Madrid: empezó el ${dia} y acabó el ${acaba}`;
         if (r.mirar) { writeFileSync(marca, JSON.stringify({ ...p, mirar: r.mirar })); decir(`${ronda} ${v} ${p.id}: PARADA, hay que mirarla: ${r.mirar}`); return 3; }
         const a = r.anula ? null : auditarPasada(r.dir), motivo = r.anula ?? (a.anulada ? `la anuló el auditor: ${a.fuera[0]}` : null);
         if (motivo) { anular(p, motivo); if (r.para || r.parar) return r.para === 'uso' ? 2 : 3; if (++anuladas >= SEGUIDAS) { decir(`van ${anuladas} anuladas seguidas: hay que mirarlo`); return 3; } continue; }
@@ -115,7 +131,7 @@ export function crearMedida({ carpeta = MEDICIONES, entorno = process.env, nombr
   const deAhora = (ronda) => { const p = enCurso(); if (p?.ronda !== ronda || viva(p)) throw new Error('no hay ninguna pasada a medias en esa ronda, o sigue en marcha'); return p; };
   return { pasar, estado, faltan,
     anularLaDeAhora(ronda, motivo) { if (!motivo?.trim()) throw new Error('falta el motivo'); anular(deAhora(ronda), motivo); },
-    aceptarLaDeAhora(ronda) { const p = deAhora(ronda); if (!existsSync(`${PASADAS}${p.id}/informe.json`)) throw new Error('no tiene informe: no se puede corregir'); const a = auditarPasada(`${PASADAS}${p.id}`); if (a.anulada) throw new Error(`el auditor la anula: ${a.fuera[0]}`); apuntar(p); decir(`${ronda} ${p.variante} ${p.id}: aceptada`); } };
+    aceptarLaDeAhora(ronda) { const p = deAhora(ronda); if (!existsSync(`${PASADAS}${p.id}/informe.json`)) throw new Error('no tiene informe: no se puede corregir'); const a = auditarPasada(`${PASADAS}${p.id}`); if (a.anulada) throw new Error(`el auditor la anula: ${a.fuera[0]}`); apuntar(p); decir(`${ronda} ${p.variante} ${p.id}: aceptada${a.cruza_medianoche ? `, aunque cruzó la medianoche: se corrige con el ${a.dia}` : ''}`); } };
 }
 
 async function main([que, ronda, ...resto]) {

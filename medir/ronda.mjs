@@ -1,6 +1,8 @@
 // Una ronda es una pasada completa: todas sus variantes con fallos, una vez cada una, con un mismo modo.
 // Las rondas de la orden única las lanza medir/orden.mjs; aquí solo se corrigen, sin decir dónde está el registro:
 //   node medir/ronda.mjs corregir <ronda>   y   node medir/ronda.mjs tabla <ronda> …
+// Cada pasada se corrige con el reloj del día de Madrid en que se hizo, sea cual sea el de hoy: las de un mismo día van juntas
+// en un proceso aparte que arranca con medir/reloj.mjs, y los días, uno detrás de otro.
 // De cada una salen dos cuentas. A es lo que recibe quien usa el tester: lo que sale como fallo en informe.md. B es todo lo
 // anotado y no retirado, que es como se contó en las rondas anteriores y lo que se guarda en «encontrados», «falsas» y demás.
 // Lo demás es de las rondas lanzadas a mano, antes de que hubiera una orden única:
@@ -11,7 +13,7 @@
 // Los nombres de las pasadas son al azar: a un agente no le dicen qué variante le ha tocado ni si es la limpia.
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { fork, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { leerBanco, variantes } from '../banco/fabrica.mjs';
 import { avisosDe, crearCorrector, delInforme } from '../banco/corrector.mjs';
@@ -79,25 +81,38 @@ export function reanudarPasada(dir, fabrica, ahora = Date.now()) {
   return `${Object.values(e.gastadas).reduce((a, b) => a + b, 0)} acciones gastadas, ${Math.round(pausa / 60000)} min de pausa`;
 }
 
-// Corrige una ronda: pasa cada aviso por el corrector, la audita y devuelve lo que se guarda. `pasadas` es { id: variante }.
-export async function corregirRonda(ronda, pasadas, { registros, dirs = PASADAS } = {}) {
-  const unica = Object.keys(pasadas).some((id) => existsSync(`${dirs}${id}/agente.jsonl`));
-  if (unica && RONDAS[ronda]) { const faltan = RONDAS[ronda].filter((v) => !Object.values(pasadas).includes(v)); if (faltan.length) throw new Error(`a ${ronda} le faltan ${faltan.join(', ')}`); }
-  const banco = await leerBanco(), navegador = await lanzarNavegador(), c = crearCorrector({ banco, navegador }), uso = registros ? auditar(registros, Object.keys(pasadas)) : {};
-  const sal = { ronda, modo: null, ...(unica && { orden: 'unica' }), variantes: {} }, cola = Object.entries(pasadas), listas = {};
+// Corrige unas pasadas con el reloj que tenga este proceso. Devuelve { variante: lo que se guarda }.
+async function corregirPasadas(pasadas, { unica, uso = {}, dirs }) {
+  const banco = await leerBanco(), navegador = await lanzarNavegador(), c = crearCorrector({ banco, navegador }), cola = Object.entries(pasadas), listas = {};
   try {
     await Promise.all([1, 2, 3, 4, 5, 6].map(async () => { while (cola.length) {
       const [id, v] = cola.shift(), dir = `${dirs}${id}`, { avisos, descartados } = avisosDe(dir), registro = leerRegistro(dir), i = unica ? delInforme(dir) : null, r = await c.informe(v, avisos, { registro, descartados, aLaVez: 4 });
-      if (unica && !i) throw new Error(`la pasada ${id} no tiene informe`);
-      sal.modo = leer(`${dir}/config.json`).modo;
       const guiones = Object.fromEntries([...avisos, ...descartados].map((a) => [a.id, a]));
       r.avisos = r.avisos.map((a) => ({ ...a, ...(i && { en_informe: i.fallos.has(a.id), ...(!i.fallos.has(a.id) && { motivo_fuera: i.fuera[a.id] ?? 'no consta' }) }), esperado: guiones[a.id].esperado, ocurrido: guiones[a.id].ocurrido, guion: guiones[a.id].guion }));
       if (i) r.encontrados = r.encontrados.map((f) => ({ ...f, titulo: banco[v.replace(/-\d+$/, '')].fallos.find((x) => x.id === f.id).titulo }));
       listas[v] = { pasada: id, ...r, ...(i && { vistos: i.vistos }), minutos: Math.round((registro.at(-1)?.t ?? 0) / 6000) / 10, uso: i ? auditarPasada(dir) : uso[id] ?? null };
     } }));
   } finally { await navegador.close(); }
-  for (const v of Object.values(pasadas)) sal.variantes[v] = listas[v];
-  return sal;
+  return listas;
+}
+// Lo mismo en un proceso con el reloj puesto en ese día.
+const conElRelojDe = (dia, pasadas, dirs) => new Promise((ok, mal) => {
+  const { RELOJ_HORAS, ...entorno } = process.env; let listas;
+  const h = fork(fileURLToPath(import.meta.url), ['corregir-dia'], { execArgv: ['--import', new URL('reloj.mjs', import.meta.url).href], env: { ...entorno, RELOJ_DIA: dia }, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+  h.on('message', (x) => { listas = x; }); h.on('error', mal); h.on('close', (c) => (listas ? ok(listas) : mal(new Error(`no se han podido corregir las pasadas del ${dia} (código ${c})`)))); h.send({ pasadas, dirs });
+});
+
+// Corrige una ronda: pasa cada aviso por el corrector, la audita y devuelve lo que se guarda. `pasadas` es { id: variante }.
+export async function corregirRonda(ronda, pasadas, { registros, dirs = PASADAS } = {}) {
+  const ids = Object.keys(pasadas), unica = ids.some((id) => existsSync(`${dirs}${id}/agente.jsonl`)); let listas = {};
+  if (!unica) listas = await corregirPasadas(pasadas, { uso: registros ? auditar(registros, ids) : {}, dirs });
+  else {
+    const faltan = (RONDAS[ronda] ?? []).filter((v) => !Object.values(pasadas).includes(v)); if (faltan.length) throw new Error(`a ${ronda} le faltan ${faltan.join(', ')}`);
+    for (const id of ids) if (!delInforme(`${dirs}${id}`)) throw new Error(`la pasada ${id} no tiene informe`);
+    const dias = Map.groupBy(ids, (id) => auditarPasada(`${dirs}${id}`).dia); if (dias.has(null)) throw new Error(`no se sabe qué día se hizo ${dias.get(null).join(', ')}`);
+    for (const [dia, suyas] of dias) Object.assign(listas, await conElRelojDe(dia, Object.fromEntries(suyas.map((id) => [id, pasadas[id]])), dirs));
+  }
+  return { ronda, modo: leer(`${dirs}${ids[0]}/config.json`).modo, ...(unica && { orden: 'unica' }), variantes: Object.fromEntries(Object.values(pasadas).map((v) => [v, listas[v]])) };
 }
 
 async function main([que, ronda, ...resto]) {
@@ -115,6 +130,10 @@ async function main([que, ronda, ...resto]) {
     const direcciones = leer(ronda);
     for (const r of resto) for (const [id, v] of Object.entries(leer(`${M}${r}.pasadas.json`))) console.log(r, v, id, reanudarPasada(`${PASADAS}${id}`, direcciones[v]));
     return;
+  }
+  if (que === 'corregir-dia') {                               // la llama conElRelojDe, con el reloj ya puesto
+    const { pasadas, dirs } = await new Promise((ok) => process.once('message', ok)), listas = await corregirPasadas(pasadas, { unica: true, dirs });
+    return process.send(listas, () => process.exit(0));
   }
   if (que === 'corregir') {
     const g = crearGuarda(), sal = await corregirRonda(ronda, leer(`${M}${ronda}.pasadas.json`), { registros: resto[0] });
