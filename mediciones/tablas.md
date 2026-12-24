@@ -190,37 +190,40 @@ Los que fallan también en la aplicación limpia, sin ningún fallo metido.
 | reserva-1 | B | 11 (44 % a 86 %) | 6 | 5 (5 sin juzgar) | 69 % (44 % a 86 %) | 0 (0) |
 | reserva-2 | A | 12 (51 % a 90 %) | 7 | 4 (4 sin juzgar) | 75 % (51 % a 90 %) | 0 (0) |
 | reserva-2 | B | 12 (51 % a 90 %) | 7 | 4 (4 sin juzgar) | 75 % (51 % a 90 %) | 0 (0) |
+| reserva-3 | A | 11 (44 % a 86 %) | 6 | 4 (4 sin juzgar) | 73 % (48 % a 89 %) | 0 (0) |
+| reserva-3 | B | 11 (44 % a 86 %) | 6 | 4 (4 sin juzgar) | 73 % (48 % a 89 %) | 0 (0) |
 
 | Ronda | Vistos y no repetidos | Intentos denegados | Acciones | Tokens nuevos + salida (M) | Tokens releídos (M) | Minutos de agente | Minutos de comprobación | Pantallas | Controles usados | Estados |
 |---|---|---|---|---|---|---|---|---|---|---|
 | reserva-1 | 0 | 0 | 849 | 0,26 | 2,13 | 10 | 4 | 17/17 | 54/61 | 31/32 |
 | reserva-2 | 0 | 0 | 851 | 0,28 | 3,07 | 11 | 4 | 17/17 | 50/61 | 30/32 |
+| reserva-3 | 0 | 0 | 862 | 0,27 | 2,95 | 11 | 4 | 17/17 | 52/61 | 31/32 |
 
-| Cuenta | En las 2 rondas | En alguna, pero no en todas | En ninguna |
+| Cuenta | En las 3 rondas | En alguna, pero no en todas | En ninguna |
 |---|---|---|---|
 | A | 10 | 3 | 3 |
 | B | 10 | 3 | 3 |
 
 «sí» es que salió en el informe; «anotado», que solo está en la cuenta B.
 
-| Fallo | Categoría | Gravedad | reserva-1 | reserva-2 |
-|---|---|---|---|---|
-| B01 Al devolver un libro con cola, se aparta para la última persona que lo reservó y no para la primera | acciones | grave | sí | sí |
-| B02 Si dos lectores se llaman igual, el préstamo se apunta siempre al mismo, aunque se elija al otro | datos | grave | - | sí |
-| B03 Si se filtra estando en otra página del catálogo, dice que no hay ningún libro aunque los haya | estado | media | sí | sí |
-| B04 Con la lista abierta de antes, «Devolver» da por devuelto el préstamo nuevo de otra persona | concurrencia | grave | - | sí |
-| B05 Al pasar de página con el teclado se pierde el foco y hay que volver a empezar desde arriba | accesibilidad | media | - | - |
-| B06 Renovar tarda casi cuatro segundos, porque espera a que salga el correo a la familia | rendimiento | media | sí | sí |
-| B07 Al cancelar un préstamo o una reserva, la página se queda gris y no se puede pulsar nada | bloqueos | grave | sí | - |
-| B08 Si la lista de préstamos no carga, dice que no hay ningún libro prestado en vez de avisar | red | media | sí | sí |
-| P01 «Repetir este pedido» pone una sola unidad de cada producto, no las que se pidieron | acciones | media | sí | sí |
-| P02 Al cambiar las cantidades de un pedido, el total sigue siendo el de antes | datos | grave | sí | sí |
-| P03 Al anular un pedido, sus productos no vuelven a las existencias | datos | media | sí | sí |
-| P04 Al cambiar de día no queda ninguna franja marcada, pero el pedido sale con la que se había elegido antes | estado | media | - | - |
-| P05 Dos pedidos a la vez se quedan los dos con el último hueco de una franja | concurrencia | grave | sí | sí |
-| P06 Con la red lenta, un solo pedido se apunta dos veces | red | grave | - | - |
-| P07 Si falta un dato al hacer el pedido, el botón se queda en «Enviando…» y ya no se puede enviar | bloqueos | grave | sí | sí |
-| P08 En el móvil, los pedidos del obrador salen sin las notas, ni siquiera las de alergias | movil | grave | sí | sí |
+| Fallo | Categoría | Gravedad | reserva-1 | reserva-2 | reserva-3 |
+|---|---|---|---|---|---|
+| B01 Al devolver un libro con cola, se aparta para la última persona que lo reservó y no para la primera | acciones | grave | sí | sí | sí |
+| B02 Si dos lectores se llaman igual, el préstamo se apunta siempre al mismo, aunque se elija al otro | datos | grave | - | sí | - |
+| B03 Si se filtra estando en otra página del catálogo, dice que no hay ningún libro aunque los haya | estado | media | sí | sí | sí |
+| B04 Con la lista abierta de antes, «Devolver» da por devuelto el préstamo nuevo de otra persona | concurrencia | grave | - | sí | - |
+| B05 Al pasar de página con el teclado se pierde el foco y hay que volver a empezar desde arriba | accesibilidad | media | - | - | - |
+| B06 Renovar tarda casi cuatro segundos, porque espera a que salga el correo a la familia | rendimiento | media | sí | sí | sí |
+| B07 Al cancelar un préstamo o una reserva, la página se queda gris y no se puede pulsar nada | bloqueos | grave | sí | - | sí |
+| B08 Si la lista de préstamos no carga, dice que no hay ningún libro prestado en vez de avisar | red | media | sí | sí | sí |
+| P01 «Repetir este pedido» pone una sola unidad de cada producto, no las que se pidieron | acciones | media | sí | sí | sí |
+| P02 Al cambiar las cantidades de un pedido, el total sigue siendo el de antes | datos | grave | sí | sí | sí |
+| P03 Al anular un pedido, sus productos no vuelven a las existencias | datos | media | sí | sí | sí |
+| P04 Al cambiar de día no queda ninguna franja marcada, pero el pedido sale con la que se había elegido antes | estado | media | - | - | - |
+| P05 Dos pedidos a la vez se quedan los dos con el último hueco de una franja | concurrencia | grave | sí | sí | sí |
+| P06 Con la red lenta, un solo pedido se apunta dos veces | red | grave | - | - | - |
+| P07 Si falta un dato al hacer el pedido, el botón se queda en «Enviando…» y ya no se puede enviar | bloqueos | grave | sí | sí | sí |
+| P08 En el móvil, los pedidos del obrador salen sin las notas, ni siquiera las de alergias | movil | grave | sí | sí | sí |
 
 Lo que no salió en el informe:
 
@@ -233,6 +236,11 @@ Lo que no salió en el informe:
 - **P06** en reserva-2: lo provocó y no lo reconoció.
 - **B05** en reserva-2: lo provocó y no lo reconoció.
 - **B07** en reserva-2: llegó y no lo provocó.
+- **P04** en reserva-3: lo provocó y no lo reconoció.
+- **P06** en reserva-3: llegó y no lo provocó.
+- **B02** en reserva-3: lo provocó y no lo reconoció.
+- **B04** en reserva-3: llegó y no lo provocó.
+- **B05** en reserva-3: lo provocó y no lo reconoció.
 
 Avisos que fallan también en la aplicación limpia, juzgados a mano:
 
@@ -247,3 +255,7 @@ Avisos que fallan también en la aplicación limpia, juzgados a mano:
 | reserva-2/biblioteca-1/H06 | sí | media | Sin conexión, devolver en la ficha del libro no avisa y deja los botones desactivados | sin juzgar |  |
 | reserva-2/biblioteca-1/H09 | sí | media | Al volver atrás a Préstamos, el filtro dice «Atrasados» pero salen todos los préstamos | sin juzgar |  |
 | reserva-2/biblioteca-1/H10 | sí | leve | Al volver atrás a Lectores se pierde la búsqueda | sin juzgar |  |
+| reserva-3/panaderia-1/H08 | sí | media | Al caducar la sesión se pierde lo escrito en la recogida, aunque el aviso dice que «lo demás sigue como estaba» | sin juzgar |  |
+| reserva-3/biblioteca-1/H04 | sí | media | Devolver un libro desde la ficha del lector borra sin avisar lo que se estaba escribiendo en la ficha | sin juzgar |  |
+| reserva-3/biblioteca-1/H06 | sí | media | Renovar el mismo préstamo desde dos pestañas a la vez lo renueva dos veces y agota las renovaciones | sin juzgar |  |
+| reserva-3/biblioteca-1/H09 | sí | media | Si se corta la red al renovar desde la ficha del lector o la del libro, no se avisa y los botones quedan bloqueados | sin juzgar |  |
