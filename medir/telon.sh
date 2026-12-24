@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tapa el banco mientras trabajan los agentes: monta carpetas vacías y de solo lectura encima de todo lo que lo cuenta
-# (banco, tests, referencias, mediciones, historial de git y lo que se le pase). También vacía a la vista README.md y
+# (banco, tests, referencias, mediciones, historial de git y lo que se le pase). También vacía a la vista los README y
 # CONTRIBUIR.md, que dicen que hay un banco. AGENTS.md y CLAUDE.md no lo dicen: Claude Code se los enseña a cada agente, y
 # los lee al arrancar la sesión, antes de que haya telón. No borra nada: al subir, vuelve a estar.
 #   medir/telon.sh baja [carpeta…]    tapa, y guarda a un lado una vista sin tapar para quien dirige
@@ -11,8 +11,8 @@
 # cada orden que han dado y anula la pasada si han usado algo distinto de su única herramienta.
 set -euo pipefail
 raiz=$(cd "$(dirname "$0")/.." && pwd); estado=/run/tester-telon
-propias=("$raiz/banco" "$raiz/test" "$raiz/referencias" "$raiz/mediciones" "$raiz/.git")
-textos=("$raiz/README.md" "$raiz/CONTRIBUIR.md"); vacio=/run/tester-telon.vacio
+propias=("$raiz/banco" "$raiz/test" "$raiz/referencias" "$raiz/mediciones" "$raiz/ejemplo" "$raiz/.git")
+textos=("$raiz/README.md" "$raiz/README.es.md" "$raiz/CONTRIBUIR.md"); vacio=/run/tester-telon.vacio
 case "${1:-}" in
   baja)
     [ -e "$estado" ] && { echo "ya está bajado"; exit 1; }

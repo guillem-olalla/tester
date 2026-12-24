@@ -1,0 +1,406 @@
+{
+ "pasada": "prueba-20261224-113223",
+ "aplicacion": "Cuentas de un piso compartido por tres personas: se apuntan los gastos, se borran y la aplicación calcula cuánto debe cada una",
+ "avisos": [
+  "Que un fallo se repita no dice que haya que arreglarlo: puede ser algo hecho a propósito o una mejora que la aplicación no promete. Eso lo decide quien lee el informe.",
+  "Probado solo en Chromium, no en Safari."
+ ],
+ "agente": {
+  "modelos": {
+   "claude-opus-5-6": 15
+  },
+  "tokens": {
+   "nuevos": 23948,
+   "salida": 7322,
+   "releidos": 206775
+  },
+  "acciones": 79,
+  "tope_acciones": 80,
+  "minutos": 1.4,
+  "tope_minutos": 15
+ },
+ "cierre": {
+  "acciones": 81,
+  "tope_acciones": 1000,
+  "minutos": 1.1,
+  "tope_minutos": 30
+ },
+ "fallos": [
+  {
+   "id": "H01",
+   "titulo": "El importe con coma pierde los céntimos: 12,50 se guarda como 12,00 €",
+   "categoria": "datos",
+   "gravedad": "grave",
+   "esperado": "Al apuntar 12,50 (el formato que sugiere el propio campo) se guarda 12,50 €",
+   "ocurrido": "Se guarda 12,00 € y dice «Gasto guardado.»; los saldos salen mal. Con punto (12.50) sí se guarda bien",
+   "guion": {
+    "pasos": [
+     {
+      "a": "ir",
+      "url": "/"
+     },
+     {
+      "a": "escribir",
+      "en": "textbox \"Concepto\"",
+      "texto": "Leche"
+     },
+     {
+      "a": "escribir",
+      "en": "textbox \"Importe en euros\"",
+      "texto": "12,50"
+     },
+     {
+      "a": "pulsar",
+      "en": "button \"Añadir gasto\""
+     },
+     {
+      "c": "visible",
+      "en": "button \"Borrar Leche\""
+     },
+     {
+      "c": "texto",
+      "hay": "12,50 €",
+      "en": "row ~ \"Leche\""
+     }
+    ]
+   },
+   "medido": {
+    "resultado": "falla",
+    "paso": 6,
+    "motivo": "no aparece «12,50 €»; pone «Leche Ana 12,00 € Borrar»"
+   },
+   "pruebas": [
+    {
+     "resultado": "falla",
+     "paso": 6,
+     "motivo": "no aparece «12,50 €»; pone «Leche Ana 12,00 € Borrar»"
+    },
+    {
+     "resultado": "falla",
+     "paso": 6,
+     "motivo": "no aparece «12,50 €»; pone «Leche Ana 12,00 € Borrar»"
+    },
+    {
+     "resultado": "falla",
+     "paso": 6,
+     "motivo": "no aparece «12,50 €»; pone «Leche Ana 12,00 € Borrar»"
+    }
+   ],
+   "dudas": [],
+   "captura": "capturas/cierre-H01.png"
+  },
+  {
+   "id": "H02",
+   "titulo": "Un doble toque en «Añadir gasto» apunta el gasto dos veces",
+   "categoria": "concurrencia",
+   "gravedad": "grave",
+   "esperado": "Un doble toque rápido guarda un solo gasto",
+   "ocurrido": "Aparecen dos gastos iguales y el total y los saldos cuentan el doble",
+   "guion": {
+    "pasos": [
+     {
+      "a": "ir",
+      "url": "/"
+     },
+     {
+      "a": "escribir",
+      "en": "textbox \"Concepto\"",
+      "texto": "Pan"
+     },
+     {
+      "a": "escribir",
+      "en": "textbox \"Importe en euros\"",
+      "texto": "10"
+     },
+     {
+      "a": "pulsar",
+      "en": "button \"Añadir gasto\"",
+      "veces": 2
+     },
+     {
+      "a": "esperar",
+      "ms": 1000
+     },
+     {
+      "c": "visible",
+      "en": "button \"Borrar Pan\""
+     },
+     {
+      "c": "cuantos",
+      "en": "button \"Borrar Pan\"",
+      "son": 1
+     }
+    ]
+   },
+   "medido": {
+    "resultado": "falla",
+    "paso": 7,
+    "motivo": "hay 2 de button \"Borrar Pan\""
+   },
+   "pruebas": [
+    {
+     "resultado": "falla",
+     "paso": 7,
+     "motivo": "hay 2 de button \"Borrar Pan\""
+    },
+    {
+     "resultado": "falla",
+     "paso": 7,
+     "motivo": "hay 2 de button \"Borrar Pan\""
+    },
+    {
+     "resultado": "falla",
+     "paso": 7,
+     "motivo": "hay 2 de button \"Borrar Pan\""
+    }
+   ],
+   "dudas": [],
+   "captura": "capturas/cierre-H02.png"
+  },
+  {
+   "id": "H03",
+   "titulo": "Si el servidor falla al añadir, dice «Gasto guardado.» y el gasto se pierde",
+   "categoria": "red",
+   "gravedad": "grave",
+   "esperado": "Avisa de que no se ha podido guardar y conserva lo escrito",
+   "ocurrido": "El servidor responde 500, pero la pantalla dice «Gasto guardado.», vacía el formulario y el gasto no existe",
+   "guion": {
+    "pasos": [
+     {
+      "a": "ir",
+      "url": "/"
+     },
+     {
+      "c": "visible",
+      "en": "button \"Borrar Bombillas\""
+     },
+     {
+      "a": "red",
+      "modo": "error"
+     },
+     {
+      "a": "escribir",
+      "en": "textbox \"Concepto\"",
+      "texto": "Fallo"
+     },
+     {
+      "a": "escribir",
+      "en": "textbox \"Importe en euros\"",
+      "texto": "7"
+     },
+     {
+      "a": "pulsar",
+      "en": "button \"Añadir gasto\""
+     },
+     {
+      "a": "esperar",
+      "ms": 1000
+     },
+     {
+      "c": "texto",
+      "no_hay": "Gasto guardado."
+     }
+    ]
+   },
+   "medido": {
+    "resultado": "falla",
+    "paso": 8,
+    "motivo": "aparece «Gasto guardado.»"
+   },
+   "pruebas": [
+    {
+     "resultado": "falla",
+     "paso": 8,
+     "motivo": "aparece «Gasto guardado.»"
+    },
+    {
+     "resultado": "falla",
+     "paso": 8,
+     "motivo": "aparece «Gasto guardado.»"
+    },
+    {
+     "resultado": "falla",
+     "paso": 8,
+     "motivo": "aparece «Gasto guardado.»"
+    }
+   ],
+   "dudas": [],
+   "captura": "capturas/cierre-H03.png"
+  },
+  {
+   "id": "H04",
+   "titulo": "En el móvil no se puede borrar: la tabla se corta y los botones «Borrar» quedan fuera",
+   "categoria": "movil",
+   "gravedad": "grave",
+   "esperado": "A 375 px se ve el importe y se puede llegar al botón «Borrar» de cada gasto",
+   "ocurrido": "La tabla queda cortada por la derecha: el importe se ve a medias y no hay forma de desplazarse hasta «Borrar»",
+   "guion": {
+    "pasos": [
+     {
+      "a": "pantalla",
+      "ancho": 375,
+      "alto": 667
+     },
+     {
+      "a": "ir",
+      "url": "/"
+     },
+     {
+      "c": "texto",
+      "hay": "Bombillas"
+     },
+     {
+      "c": "alcanzable",
+      "en": "button \"Borrar Bombillas\""
+     }
+    ]
+   },
+   "medido": {
+    "resultado": "falla",
+    "paso": 4,
+    "motivo": "no se puede llegar a button \"Borrar Bombillas\": queda fuera de la pantalla y no hay forma de desplazarse hasta él"
+   },
+   "pruebas": [
+    {
+     "resultado": "falla",
+     "paso": 4,
+     "motivo": "no se puede llegar a button \"Borrar Bombillas\": queda fuera de la pantalla y no hay forma de desplazarse hasta él"
+    },
+    {
+     "resultado": "falla",
+     "paso": 4,
+     "motivo": "no se puede llegar a button \"Borrar Bombillas\": queda fuera de la pantalla y no hay forma de desplazarse hasta él"
+    },
+    {
+     "resultado": "falla",
+     "paso": 4,
+     "motivo": "no se puede llegar a button \"Borrar Bombillas\": queda fuera de la pantalla y no hay forma de desplazarse hasta él"
+    }
+   ],
+   "dudas": [],
+   "captura": "capturas/cierre-H04.png"
+  },
+  {
+   "id": "H05",
+   "titulo": "Un importe con letras («12abc») se acepta y se guarda como 12,00 €",
+   "categoria": "datos",
+   "gravedad": "media",
+   "esperado": "Rechaza el importe y avisa de que no es válido",
+   "ocurrido": "Guarda el gasto por 12,00 € sin avisar de que ha ignorado parte de lo escrito",
+   "guion": {
+    "pasos": [
+     {
+      "a": "ir",
+      "url": "/"
+     },
+     {
+      "c": "visible",
+      "en": "button \"Borrar Bombillas\""
+     },
+     {
+      "a": "escribir",
+      "en": "textbox \"Concepto\"",
+      "texto": "Raro"
+     },
+     {
+      "a": "escribir",
+      "en": "textbox \"Importe en euros\"",
+      "texto": "12abc"
+     },
+     {
+      "a": "pulsar",
+      "en": "button \"Añadir gasto\""
+     },
+     {
+      "a": "esperar",
+      "ms": 1000
+     },
+     {
+      "c": "cuantos",
+      "en": "button \"Borrar Raro\"",
+      "son": 0
+     }
+    ]
+   },
+   "medido": {
+    "resultado": "falla",
+    "paso": 7,
+    "motivo": "hay 1 de button \"Borrar Raro\""
+   },
+   "pruebas": [
+    {
+     "resultado": "falla",
+     "paso": 7,
+     "motivo": "hay 1 de button \"Borrar Raro\""
+    },
+    {
+     "resultado": "falla",
+     "paso": 7,
+     "motivo": "hay 1 de button \"Borrar Raro\""
+    },
+    {
+     "resultado": "falla",
+     "paso": 7,
+     "motivo": "hay 1 de button \"Borrar Raro\""
+    }
+   ],
+   "dudas": [],
+   "captura": "capturas/cierre-H05.png"
+  }
+ ],
+ "vistos": [],
+ "fuera": [],
+ "seguridad": [],
+ "cobertura": {
+  "pantallas": [
+   {
+    "pantalla": "/",
+    "direcciones": 1,
+    "consultas": [],
+    "vistos": 5,
+    "usados": 5,
+    "desactivados": 0,
+    "controles_usados": [
+     "campo «Concepto»",
+     "campo «Importe en euros»",
+     "desplegable «Quién ha pagado»",
+     "botón «Añadir gasto»",
+     "botón «Borrar …»"
+    ],
+    "nunca_usados": [],
+    "siempre_desactivados": []
+   },
+   {
+    "pantalla": "/saldos",
+    "direcciones": 1,
+    "consultas": [],
+    "vistos": 0,
+    "usados": 0,
+    "desactivados": 0,
+    "controles_usados": [],
+    "nunca_usados": [],
+    "siempre_desactivados": []
+   }
+  ],
+  "comunes": {
+   "vistos": 2,
+   "usados": 1,
+   "desactivados": 0,
+   "controles_usados": [
+    "enlace «Saldos»"
+   ],
+   "nunca_usados": [
+    "enlace «Gastos»"
+   ],
+   "siempre_desactivados": []
+  },
+  "total": {
+   "pantallas": 2,
+   "vistos": 7,
+   "usados": 6,
+   "desactivados": 0
+  },
+  "sin_atribuir": [],
+  "aviso": "Esta cobertura no puede saber de pantallas a las que el agente nunca llegó."
+ }
+}

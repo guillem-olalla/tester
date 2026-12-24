@@ -3,37 +3,38 @@
 // agentes fuera del servicio lo cubren medir/telon.sh y medir/auditar.mjs (test/medir.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { barras } from '../sistema/enlace.mjs';
 import { permisos, SISTEMA } from '../sistema/permisos.mjs';
 import { DELATA } from '../medir/auditar.mjs';
 
-const RAIZ = fileURLToPath(new URL('..', import.meta.url));
+const RAIZ = barras(fileURLToPath(new URL('..', import.meta.url)));
 
 test('el servicio no puede leer el banco, ni directo ni con rodeos', () => {
-  const pasadas = `${mkdtempSync(`${tmpdir()}/pasadas-`)}/`;
+  const pasadas = `${barras(realpathSync(mkdtempSync(`${tmpdir()}/pasadas-`)))}/`;
   try {
     const caminos = ['banco/apps/web/fallos.mjs', 'banco/apps/saas/trampas.mjs', 'banco/apps/movil/servidor.mjs', 'banco/corrector.mjs', 'test/ayuda.mjs', 'referencias/azar.mjs', 'mediciones/banco.json', '.git/HEAD'].map((x) => `${RAIZ}${x}`);
-    caminos.push(`/proc/self/root${RAIZ}banco/apps/web/fallos.mjs`, `/proc/self/cwd/banco/apps/web/fallos.mjs`, `${SISTEMA}../banco/apps/web/fallos.mjs`);
+    caminos.push(`${SISTEMA}../banco/apps/web/fallos.mjs`); if (process.platform === 'linux') caminos.push(`/proc/self/root${RAIZ}banco/apps/web/fallos.mjs`, `/proc/self/cwd/banco/apps/web/fallos.mjs`);
     writeFileSync(`${pasadas}mirar.mjs`, `import {readFileSync,readdirSync,symlinkSync} from 'node:fs';const r={};
       for(const c of ${JSON.stringify(caminos)}){try{readFileSync(c);r[c]='LEÍDO'}catch(e){r[c]=e.code}}
       try{readdirSync(${JSON.stringify(`${RAIZ}banco`)});r.lista='LEÍDO'}catch(e){r.lista=e.code}
       try{symlinkSync(${JSON.stringify(`${RAIZ}banco`)},${JSON.stringify(`${pasadas}atajo`)});r.atajo=readdirSync(${JSON.stringify(`${pasadas}atajo`)}).length?'LEÍDO':'vacío'}catch(e){r.atajo=e.code}
-      try{await import(${JSON.stringify(`${RAIZ}banco/apps/web/fallos.mjs`)});r.importar='LEÍDO'}catch(e){r.importar=e.code}
+      try{await import(${JSON.stringify(pathToFileURL(`${RAIZ}banco/apps/web/fallos.mjs`).href)});r.importar='LEÍDO'}catch(e){r.importar=e.code}
       try{readFileSync(${JSON.stringify(`${SISTEMA}papeles/ayuda.md`)});r.propio='LEÍDO'}catch(e){r.propio=e.code}
       console.log(JSON.stringify(r))`);
     const s = spawnSync(process.execPath, [...permisos(pasadas), `${pasadas}mirar.mjs`], { encoding: 'utf8', cwd: RAIZ });
     const { propio, ...resto } = JSON.parse(s.stdout);
     assert.equal(propio, 'LEÍDO', 'con estos permisos tiene que poder leer lo suyo');
-    assert.ok(Object.keys(resto).length >= 13);
+    assert.ok(Object.keys(resto).length >= 12);
     for (const [c, r] of Object.entries(resto)) assert.equal(r, 'ERR_ACCESS_DENIED', c);
   } finally { rmSync(pasadas, { recursive: true, force: true }); }
 });
 
 test('el sistema no nombra el banco: ni importa de él ni cita una ficha', () => {
-  const archivos = execFileSync('find', [SISTEMA, '-type', 'f'], { encoding: 'utf8' }).trim().split('\n');
+  const archivos = readdirSync(SISTEMA, { recursive: true }).map((x) => `${SISTEMA}${x}`).filter((x) => statSync(x).isFile());
   assert.ok(archivos.length >= 15);
   for (const f of archivos) {
     const t = readFileSync(f, 'utf8');

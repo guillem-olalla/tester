@@ -2,7 +2,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ejecutar, validarGuion } from '../sistema/motor/guion.mjs';
-import { hoyMas, lanzarNavegador, rellenar, Sesion } from '../sistema/motor/navegador.mjs';
+import { ESPERA_MAX, hoyMas, lanzarNavegador, rellenar, Sesion } from '../sistema/motor/navegador.mjs';
 import { analizar, SelectorMalo } from '../sistema/motor/selector.mjs';
 import { Tope } from '../sistema/motor/limites.mjs';
 import { controles, dado } from '../referencias/azar.mjs';
@@ -19,6 +19,20 @@ test('los controles se nombran con lo que enseña la pantalla', () => {
 test('un guion sin comprobaciones, larguísimo o con pasos inventados no vale', () => {
   assert.equal(validarGuion({ pasos: [{ a: 'recargar' }, { c: 'sin_errores' }] }), null);
   for (const g of [null, {}, { pasos: [] }, { pasos: [{ a: 'recargar' }] }, { pasos: Array(41).fill({ c: 'sin_errores' }) }, { pasos: [{ a: 'evaluar' }, { c: 'sin_errores' }] }, { pasos: [{ c: 'constructor' }] }, { pasos: [{ a: '__proto__' }, { c: 'sin_errores' }] }]) assert.ok(validarGuion(g), JSON.stringify(g)?.slice(0, 80));
+});
+test('esperar y plazo llegan a 60 segundos, y lo que pasa de ahí se dice y no se hace', async () => {
+  const mira = { c: 'sin_errores' }; for (const p of [{ a: 'esperar', ms: ESPERA_MAX }, { ...mira, plazo: ESPERA_MAX }]) assert.equal(validarGuion({ pasos: [p, mira] }), null, JSON.stringify(p));
+  for (const [p, que] of [[{ a: 'esperar', ms: ESPERA_MAX + 1 }, 'esperar'], [{ ...mira, plazo: 90000 }, 'plazo'], [{ a: 'esperar', ms: 'mucho' }, 'esperar']]) assert.match(validarGuion({ pasos: [p, mira] }), new RegExp(`paso 1: «${que}» admite hasta 60000 ms \\(60 segundos\\)`));
+  const p = await pagina('<p>x</p>'), gasto = tope(), s = await new Sesion({ navegador, url: p.url, tope: gasto }).abrir();
+  try {
+    await s.hacer({ a: 'ir', url: '/' }); const van = gasto.gastadas, desde = Date.now();
+    await assert.rejects(s.hacer({ a: 'esperar', ms: 61000 }), /«esperar» admite hasta/); await assert.rejects(s.comprobar({ c: 'texto', hay: 'no está', plazo: 61000 }), /«plazo» admite hasta/);
+    assert.equal(gasto.gastadas, van, 'lo que no se hace no gasta'); assert.ok(Date.now() - desde < 5000);
+  } finally { await s.cerrar(); await p.cerrar(); }
+});
+test('una espera de más de 15 segundos dura lo que dice', { timeout: 60000 }, async () => {
+  const p = await pagina('<p id="x">no</p><script>setTimeout(()=>{x.textContent="ya"},16000)</script>'), s = await new Sesion({ navegador, url: p.url, tope: tope() }).abrir();
+  try { await s.hacer({ a: 'ir', url: '/' }); const desde = Date.now(); const [, m] = await Promise.all([s.hacer({ a: 'esperar', ms: 15500 }).then(() => assert.ok(Date.now() - desde >= 15400)), s.comprobar({ c: 'texto', hay: 'ya', plazo: 25000 })]); assert.equal(m, null); } finally { await s.cerrar(); await p.cerrar(); }
 });
 test('los atajos de texto', () => { assert.equal(rellenar('{{x*3}}-{{ñ*2}}'), 'xxx-ññ'); assert.equal(rellenar('{{hoy+1}}'), hoyMas(1)); assert.equal(rellenar('{{x*99999}}').length, 20000); });
 

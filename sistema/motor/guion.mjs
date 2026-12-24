@@ -1,7 +1,8 @@
 // Un guion es una lista de pasos en JSON: acciones («a») y comprobaciones («c»). No es código: no puede leer archivos ni
 // salir a la red, así que lo que escribe un agente se puede ejecutar sin miedo. Empieza siempre en la portada de una
 // copia recién arrancada. «pasa» = todo se cumple; «falla» = una comprobación no; «imposible» = una acción no se pudo hacer.
-import { Sesion, NOMBRES_ACCIONES, NOMBRES_COMPROBACIONES } from './navegador.mjs';
+import { esperaDeMas, Sesion, NOMBRES_ACCIONES, NOMBRES_COMPROBACIONES } from './navegador.mjs';
+import { Fuera } from './limites.mjs';
 import { analizar, SelectorMalo } from './selector.mjs';
 
 export const MAX_PASOS = 40;
@@ -12,6 +13,7 @@ export function validarGuion(guion) {
   if (!guion.pasos.some((p) => p.c)) return 'el guion necesita al menos una comprobación («c») con lo que se espera';
   for (const [i, p] of guion.pasos.entries()) {
     if (p?.a ? !NOMBRES_ACCIONES.includes(p.a) : !NOMBRES_COMPROBACIONES.includes(p?.c)) return `paso ${i + 1}: no existe «${p?.a ?? p?.c}»`;
+    const demas = esperaDeMas(p); if (demas) return `paso ${i + 1}: ${demas}`;
     try { for (const x of [p, ...(p.acciones ?? [])]) if (x.en !== undefined) analizar(x.en); } catch (e) { return `paso ${i + 1}: ${e.message}`; }
   }
   return null;
@@ -27,8 +29,8 @@ export async function renglon(accion, s, r) {
 }
 
 // Ejecuta el guion una vez en `url`. `alActuar(accion, sesion, resultado)` recibe cada acción, para el registro.
-export async function ejecutar({ navegador, url, guion, tope, alActuar, captura }) {
-  const sesion = await new Sesion({ navegador, url, tope, ancho: guion.ancho ?? 1280 }).abrir();
+export async function ejecutar({ navegador, url, guion, tope, alActuar, captura, puertos, alBloquear }) {
+  const sesion = await new Sesion({ navegador, url, tope, ancho: guion.ancho ?? 1280, puertos, alBloquear }).abrir();
   let i = -1;
   const paso = async (p) => {
     let r;
@@ -50,6 +52,6 @@ export async function ejecutar({ navegador, url, guion, tope, alActuar, captura 
   } catch (e) {
     if (e.constructor.name === 'Limite') throw e;
     if (captura) await sesion.captura(captura).catch(() => {});
-    return { resultado: 'imposible', paso: i + 1, motivo: e.message, malEscrito: e instanceof SelectorMalo, pantalla: await sesion.instantanea(20000), sucesos: sesion.sucesos };
+    return { resultado: 'imposible', paso: i + 1, motivo: e.message, malEscrito: e instanceof SelectorMalo || e instanceof Fuera, pantalla: await sesion.instantanea(20000), sucesos: sesion.sucesos };
   } finally { await sesion.cerrar(); }
 }

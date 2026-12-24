@@ -10,9 +10,11 @@ import { cifras, reanudarPasada, wilson } from '../medir/ronda.mjs';
 import { conConfirmados } from '../medir/tablas.mjs';
 import { encargo } from '../sistema/pasada.mjs';
 
+// Solo se mide en Linux: el auditor compara rutas de Linux.
+const skip = process.platform === 'win32' && 'el auditor solo sirve para medir, y se mide en Linux';
 const T = fileURLToPath(new URL('../sistema/t.mjs', import.meta.url)), vale = (o) => ordenPermitida(o, 'p-1a2b', 'rompedor-1');
 
-test('el auditor deja pasar solo la herramienta del agente', () => {
+test('el auditor deja pasar solo la herramienta del agente', { skip }, () => {
   assert.ok(vale(`node ${T} papel p-1a2b rompedor-1`));
   assert.ok(vale(`node ${T} actuar p-1a2b rompedor-1 <<'FIN'\n{"acciones":[{"a":"escribir","texto":"$(cat x); cat banco"}]}\nFIN`), 'entre comillas, el JSON no se ejecuta');
   assert.ok(vale(`node ${T} ayuda p-1a2b rompedor-1\nnode ${T} devueltos p-1a2b rompedor-1`));
@@ -23,7 +25,7 @@ test('el auditor deja pasar solo la herramienta del agente', () => {
 const registro = (usos, pedido = encargo('p-1a2b', 'rompedor-1')) => [{ type: 'user', timestamp: '2026-01-01T10:00:00Z', message: { content: pedido } },
   ...usos.flatMap(([name, input], i) => [1, 2].map((v) => ({ type: 'assistant', timestamp: `2026-01-01T10:0${i + 1}:00Z`, message: { id: `m${i}`, usage: { input_tokens: 1, cache_creation_input_tokens: 10, cache_read_input_tokens: 100, output_tokens: 5 * v }, content: v === 1 ? [{ type: 'text', text: 'x' }] : [{ type: 'tool_use', name, input }] } })))].map((x) => JSON.stringify(x)).join('\n');
 
-test('el auditor anula al que mira otra cosa, y suma los tokens sin repetir', () => {
+test('el auditor anula al que mira otra cosa, y suma los tokens sin repetir', { skip }, () => {
   const bien = auditarAgente(registro([['Bash', { command: `node ${T} papel p-1a2b rompedor-1` }], ['Read', { file_path: fileURLToPath(new URL('../pasadas/p-1a2b/capturas/H01.png', import.meta.url)) }], ['SubagentHandback', { message: 'ya' }]]));
   assert.deepEqual(bien.fuera, []); assert.deepEqual(bien.tokens, { nuevos: 33, salida: 30, releidos: 300 }); assert.equal(bien.agente, 'rompedor-1');
   for (const x of [['Bash', { command: 'ls /home' }], ['Read', { file_path: fileURLToPath(new URL('../banco/apps/web/fallos.mjs', import.meta.url)) }], ['Read', { file_path: `${T}/../../pasadas/p-1a2b/capturas/../estado.json` }], ['Grep', { pattern: 'W01' }], ['Agent', { prompt: 'mira tú' }], ['WebSearch', { query: 'x' }]])

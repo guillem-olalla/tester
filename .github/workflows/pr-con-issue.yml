@@ -1,6 +1,7 @@
-# Check obligatorio «PR con issue» y trailers Issue, Actor y Sesion.
-# La lógica vive en guillem-olalla/revisor-action; aquí solo se llama, por SHA.
-# Copiado de guillem-olalla/atlas. Repo público: ningún archivo nombra repos privados.
+# «PR con issue» y trailers Issue, Actor y Sesion en cada commit: es cómo se organiza quien mantiene el repo.
+# La lógica vive en otro repo; aquí solo se llama, por SHA. Ningún archivo de este repo nombra repos privados.
+# A quien contribuye desde un fork no se le pide: esas issues no las puede ver. Para él sale el mismo nombre de check, en
+# verde, por si algún día es obligatorio: uno que no sale nunca dejaría su PR bloqueado.
 name: pr-con-issue
 
 on:
@@ -13,4 +14,14 @@ permissions:
 
 jobs:
   pr-con-issue:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     uses: guillem-olalla/revisor-action/.github/workflows/pr-con-issue.yml@bb972d66998e3ae6bc8163dad295349dc2475a11
+
+  desde-un-fork:
+    # El nombre solo coincide con el de arriba en un fork: en un PR de este repo no puede haber dos checks que se llamen igual.
+    # Corre siempre, sin `if`: si se saltara, GitHub enseñaría esta expresión tal cual en lugar del nombre.
+    name: ${{ github.event.pull_request.head.repo.full_name != github.repository && 'pr-con-issue / validar' || 'no viene de un fork' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "A un PR desde un fork no se le piden issue ni trailers. A los de este repo se los pide el otro check."

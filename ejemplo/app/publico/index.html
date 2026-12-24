@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cuentas de piso</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+  <header>
+    <p class="marca">Cuentas de piso</p>
+    <nav aria-label="Principal"><a href="/">Gastos</a> <a href="/saldos">Saldos</a></nav>
+  </header>
+  <main id="gastos" hidden>
+    <h1>Gastos</h1>
+    <form id="nuevo" novalidate>
+      <h2>Añadir un gasto</h2>
+      <p>Los tres repartís todo a partes iguales.</p>
+      <label>Concepto <input name="concepto" maxlength="80" autocomplete="off"></label>
+      <label>Importe en euros <input name="importe" inputmode="decimal" placeholder="12,50" autocomplete="off"></label>
+      <label>Quién ha pagado <select name="persona"></select></label>
+      <button>Añadir gasto</button>
+      <p id="aviso" role="status"></p>
+    </form>
+    <h2 id="titulo-lista">Apuntados</h2>
+    <table aria-labelledby="titulo-lista">
+      <thead><tr><th scope="col">Concepto</th><th scope="col">Pagó</th><th scope="col">Importe</th><th scope="col">Acciones</th></tr></thead>
+      <tbody id="lista"></tbody>
+    </table>
+    <p id="vacia" hidden>Todavía no hay gastos.</p>
+  </main>
+  <main id="saldos" hidden>
+    <h1>Saldos</h1>
+    <p>Total gastado: <strong id="total"></strong></p>
+    <ul id="personas"></ul>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

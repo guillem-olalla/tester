@@ -9,6 +9,7 @@ import { localizar, SelectorMalo } from './selector.mjs';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const ESPERA_CONTROL = 2500, ASENTAR_MAX = 6000, CALMA = 150, SIN_RESPUESTA = 8000, PLAZO = 2500;
+export const ESPERA_MAX = 60000;                             // lo más que se puede pedir en «esperar» y en «plazo»
 
 export class Imposible extends Error {}                       // la acción no se ha podido hacer
 
@@ -37,15 +38,24 @@ export const rellenar = (t) => String(t)
   .replace(/\{\{hoy(?:([+-])(\d+))?\}\}/g, (_, s, n) => hoyMas(n ? Number(s + n) : 0))
   .replace(/\{\{(.)\*(\d{1,5})\}\}/gu, (_, l, n) => l.repeat(Math.min(Number(n), 20000)));
 
+// Si un paso pide esperar más de lo que se admite, el motivo; si no, null. No se recorta: quien lo pide creería que ha
+// esperado todo ese rato.
+export function esperaDeMas({ a, ms, plazo } = {}) {
+  for (const [que, v] of [['esperar', a === 'esperar' ? ms : undefined], ['plazo', plazo]]) if (v !== undefined && !(Number.isFinite(v) && v >= 0 && v <= ESPERA_MAX)) return `«${que}» admite hasta ${ESPERA_MAX} ms (${ESPERA_MAX / 1000} segundos) y has pedido ${JSON.stringify(v)}: no se ha hecho. Para esperar más, pon varios seguidos`;
+  return null;
+}
+
 export class Sesion {
-  constructor({ navegador, url, tope, ancho = 1280, alto = 800 }) {
+  constructor({ navegador, url, tope, ancho = 1280, alto = 800, puertos, alBloquear }) {
     Object.assign(this, { navegador, tope, ancho, alto });
-    this.base = exigirLocal(url).href;
+    this.base = exigirLocal(url).href; this.puerta = new Puerta({ url, puertos, alBloquear });
     this.pestanas = []; this.actual = 0; this.sucesos = []; this.ultima = { ms: 0 }; this.enVuelo = new Set(); this.siguienteDialogo = null;
   }
 
-  async abrir() {
-    this.puerta = await new Puerta().abrir();
+  // Si no se llega a abrir, no queda nada: una puerta olvidada mantiene vivo el proceso para siempre.
+  async abrir() { try { return await this.#abrir(); } catch (e) { await this.cerrar(); throw e; } }
+  async #abrir() {
+    await this.puerta.abrir();
     this.contexto = await this.navegador.newContext({ proxy: { server: this.puerta.direccion }, locale: 'es-ES',
       timezoneId: 'Europe/Madrid', viewport: { width: this.ancho, height: this.alto }, acceptDownloads: true });
     this.contexto.setDefaultTimeout(ESPERA_CONTROL);
@@ -59,7 +69,7 @@ export class Sesion {
     return this;
   }
 
-  async cerrar() { await this.contexto?.close().catch(() => {}); await this.puerta?.cerrar(); }
+  async cerrar() { await this.contexto?.close().catch(() => {}); await this.puerta.cerrar(); }
 
   get pagina() { return this.pestanas[this.actual]; }
 
@@ -73,7 +83,7 @@ export class Sesion {
     p.on('requestfinished', (r) => this.enVuelo.delete(r));
     p.on('requestfailed', (r) => { this.enVuelo.delete(r); if (r.failure()?.errorText !== 'net::ERR_ABORTED') apuntar('red', `${r.method()} ${ruta(r.url())} no llega`); });
     // Si la aplicación no lee el cuerpo de una respuesta, el navegador no la da nunca por terminada.
-    p.on('response', (r) => { setTimeout(() => this.enVuelo.delete(r.request()), 400).unref(); if (r.status() >= 400) apuntar('red', `${r.request().method()} ${ruta(r.url())} responde ${r.status()}`); });
+    p.on('response', (r) => { setTimeout(() => this.enVuelo.delete(r.request()), 400).unref(); if (r.headers()['x-tester'] === 'bloqueada') apuntar('red', `${r.request().method()} ${r.url().slice(0, 200)} no se deja: el navegador solo abre la copia que se prueba. No es un fallo de la aplicación`); else if (r.status() >= 400) apuntar('red', `${r.request().method()} ${ruta(r.url())} responde ${r.status()}`); });
     p.on('download', (d) => apuntar('descarga', d.suggestedFilename()));
     p.on('dialog', async (d) => {
       const respuesta = this.siguienteDialogo ?? 'aceptar'; this.siguienteDialogo = null;
@@ -120,6 +130,7 @@ export class Sesion {
     const { a } = accion;
     const obra = ACCIONES[a];
     if (!obra) throw new SelectorMalo(`no existe la acción «${a}»`);
+    const demas = esperaDeMas(accion); if (demas) throw new SelectorMalo(demas);
     this.tope.gastar(a === 'a_la_vez' ? (accion.acciones ?? []).length || 1 : 1);
     if (accion.pestana && a !== 'pestana') this.#irAPestana(accion.pestana);
     const desde = Date.now();
@@ -138,7 +149,8 @@ export class Sesion {
   static acciones() {
     return {
       async ir({ url }, p) {
-        const destino = exigirLocal(rellenar(url), p.url().startsWith('http') ? p.url() : this.base);
+        const aqui = URL.canParse(p.url()) && this.puerta.admite(new URL(p.url())) ? p.url() : this.base;      // si un enlace ha llevado fuera, «/» sigue siendo la portada
+        const destino = this.puerta.exigir(rellenar(url), aqui);
         await p.goto(destino.href, { waitUntil: 'commit', timeout: 15000 }).catch((e) => { if (!/ERR_ABORTED/.test(e.message)) throw e; });
       },
       async pulsar({ en, veces = 1 }, p) {
@@ -173,7 +185,7 @@ export class Sesion {
       },
       async pantalla({ ancho, alto = 800 }, p) { await p.setViewportSize({ width: ancho, height: alto }); },
       async olvidar_sesion() { await this.contexto.clearCookies(); },
-      async esperar({ ms = 1000 }) { await new Promise((ok) => setTimeout(ok, Math.min(ms, 15000))); },
+      async esperar({ ms = 1000 }) { await new Promise((ok) => setTimeout(ok, ms)); },
       async dialogo({ respuesta }) { this.siguienteDialogo = respuesta; },
       async desplazar({ hasta = 'abajo' }, p) { await p.evaluate((h) => window.scrollTo(0, h === 'arriba' ? 0 : document.documentElement.scrollHeight), hasta); },
       async a_la_vez({ acciones = [] }) {
@@ -197,7 +209,8 @@ export class Sesion {
   async comprobar(c) {
     const prueba = COMPROBACIONES[c.c];
     if (!prueba) throw new SelectorMalo(`no existe la comprobación «${c.c}»`);
-    const plazo = Math.min(c.plazo ?? PLAZO, 15000), hasta = Date.now() + plazo;
+    const demas = esperaDeMas(c); if (demas) throw new SelectorMalo(demas);
+    const plazo = c.plazo ?? PLAZO, hasta = Date.now() + plazo;
     const niega = c.c === 'no_visible' || (c.c === 'texto' && c.no_hay !== undefined);
     if (niega || c.c === 'cuantos') await new Promise((ok) => setTimeout(ok, 350));
     let motivo;

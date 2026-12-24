@@ -10,7 +10,7 @@ import { cobertura, coberturaEnTexto, leerPasada, NO_PUEDE_SABER, pantallaDe } f
 import { lanzarNavegador } from '../sistema/motor/navegador.mjs';
 import { configurar, encargo } from '../sistema/pasada.mjs';
 import { crearServicio } from '../sistema/servicio.mjs';
-import { pagina } from './ayuda.mjs';
+import { otraAplicacion, pagina } from './ayuda.mjs';
 
 const dir = `${mkdtempSync(`${tmpdir()}/cierre-`)}/`; let app, navegador, servicio, copias = 0;
 before(async () => {
@@ -42,8 +42,24 @@ test('entra lo que falla tres de tres; lo que falla a ratos, pasa o se retiró s
   assert.match(i.fuera[0].motivo, /falla a ratos: [12] de 3/); assert.match(i.fuera[1].motivo, /no se reproduce: pasa 3 de 3/); assert.match(i.fuera[2].motivo, /retiró el agente: me equivoqué/);
   assert.equal(i.fallos[1].pruebas.length, 3); assert.ok(readFileSync(`${p.dir}/${i.fallos[1].captura}`).length > 1000); assert.deepEqual(i.fallos[1].dudas, []); assert.match(i.fallos[0].dudas[0], /antes de su última comprobación/);
   assert.equal(readFileSync(`${p.dir}/estado.json`, 'utf8'), antes, 'no toca la cuenta del agente'); assert.deepEqual([i.agente.acciones, i.cierre.acciones], [12, 21], 'seis, tres, seis y seis: las tres veces de cada uno');
-  const t = p.md(); for (const x of ['H03 · media · datos · Aviso H03', 'Se esperaba:** pone 1', 'pone 3 y un &amp;amp; &lt;b>', '"pasos"', 'capturas/cierre-H03.png', 'falla a ratos', 'me equivoqué', 'el correo sale en la dirección', 'a propósito', 'lo decide Guillem', 'no en Safari', 'no se ha podido leer: no se ha dado la carpeta', '12 de 450', NO_PUEDE_SABER]) assert.ok(t.includes(x), `al informe le falta «${x}»`);
+  const t = p.md(); for (const x of ['H03 · media · datos · Aviso H03', 'Se esperaba:** pone 1', 'pone 3 y un &amp;amp; &lt;b>', '"pasos"', 'capturas/cierre-H03.png', 'falla a ratos', 'me equivoqué', 'el correo sale en la dirección', 'a propósito', 'lo decide quien lee el informe', 'no en Safari', 'no se ha podido leer: no se ha dado la carpeta', '12 de 450', NO_PUEDE_SABER]) assert.ok(t.includes(x), `al informe le falta «${x}»`);
   assert.deepEqual(JSON.parse(readFileSync(`${p.dir}/informe.json`, 'utf8')), JSON.parse(JSON.stringify(i)));
+});
+
+test('lo visto y no repetido sale en su apartado y no cuenta como fallo; sin nada visto, no hay apartado', async () => {
+  const p = pasada('p-vistos', [aviso('H01', NUNCA)]), e = JSON.parse(readFileSync(`${p.dir}/estado.json`)); e.vistos = [{ id: 'V01', agente: 'solo', titulo: 'Un parpadeo', ocurrido: 'se quedó en blanco', captura: 'capturas/V01.png' }]; writeFileSync(`${p.dir}/estado.json`, JSON.stringify(e));
+  const i = await cerrarPasada(p), [antes, despues] = p.md().split('## Visto y no repetido'); assert.deepEqual(i.fallos, []); assert.match(antes, /\*\*0 fallos\*\*.*Vistos y no repetidos, sin comprobar: 1\./); assert.doesNotMatch(antes, /parpadeo/); assert.match(despues, /no son fallos[^]*V01 · Un parpadeo[^]*se quedó en blanco[^]*capturas\/V01\.png/);
+  const q = pasada('p-sin-vistos', []); await cerrarPasada(q); assert.doesNotMatch(q.md(), /no repetido/i);
+});
+
+test('la comprobación final tampoco sale de la copia: lo dice, y un guion que pide otra dirección no estropea a los demás', async () => {
+  const o = await otraAplicacion(), z = await otraAplicacion(), sale = await pagina('', { '/nueva': (_, res) => res.end(JSON.stringify({ url: sale.url })), '/': (_, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(`<h1>Cuenta</h1><a href="http://localhost:${o.puerto}/enlace">Salir</a><script>fetch('http://127.0.0.1:${o.puerto}/fetch').catch(()=>{})</script>`); } });
+  const avisos = [aviso('H01', guion({ a: 'ir', url: `http://127.0.0.1:${z.puerto}/` }, { c: 'texto', hay: 'nada', plazo: 100 })), aviso('H02', guion({ a: 'pulsar', en: 'link "Salir"' }, { c: 'texto', hay: 'nada', plazo: 100 }))];
+  try {
+    const p = pasada('p-puertos', avisos, { fabrica: `${sale.url}nueva` }), i = await cerrarPasada(p); assert.deepEqual([...o.llegadas, ...z.llegadas], []);
+    assert.match(i.fuera[0].motivo, /mal escrito: el navegador solo abre la copia/); assert.deepEqual(i.fallos.map((f) => f.id), ['H02'], 'el segundo se comprueba igual'); assert.deepEqual(i.puertos_bloqueados, [o.puerto, z.puerto].sort((a, b) => a - b)); assert.match(p.md(), new RegExp(`--puertos ${i.puertos_bloqueados.join(',')}`));
+    const q = pasada('p-puertos-si', [avisos[1]], { fabrica: `${sale.url}nueva`, puertos: String(o.puerto) }), j = await cerrarPasada(q); assert.ok(o.llegadas.includes('GET /enlace')); assert.deepEqual(j.puertos_bloqueados, []); assert.doesNotMatch(q.md(), /--puertos/);
+  } finally { await sale.cerrar(); await o.cerrar(); await z.cerrar(); }
 });
 
 test('el cierre tiene su propio tope de acciones, y lo que queda sale sin comprobar', async () => {

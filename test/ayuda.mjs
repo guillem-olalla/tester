@@ -24,3 +24,14 @@ export async function fuera() {
   await new Promise((ok) => u.bind(0, IP_FUERA, ok));
   return { host: `${IP_FUERA}:${s.address().port}`, udp: `${IP_FUERA}:${u.address().port}`, llegadas, cerrar: async () => { u.close(); await new Promise((ok) => { s.close(ok); s.closeAllConnections(); }); } };
 }
+
+// Otra aplicación de esta misma máquina, en IPv4 y en IPv6 y también por UDP. Cuenta todo lo que le llega, hasta una
+// conexión sin petición: no debería recibir nada.
+export async function otraAplicacion() {
+  const llegadas = [], sitios = ['localhost', '127.0.0.1'], hacer = () => http.createServer((pet, res) => { llegadas.push(`${pet.method} ${pet.url}`); res.writeHead(200, { 'content-type': 'text/html', 'access-control-allow-origin': '*' }); res.end('<h1>Otra</h1><form method="post"><button>Borrar todo</button></form>'); })
+    .on('connection', () => llegadas.push('conexión')).on('upgrade', (pet, c) => { llegadas.push(`websocket ${pet.url}`); c.destroy(); });
+  const s = hacer(); await new Promise((ok) => s.listen(0, '127.0.0.1', ok)); const { port } = s.address(), todos = [s];
+  const seis = hacer(); if (await new Promise((ok) => seis.on('error', () => ok(false)).listen(port, '::1', () => ok(true)))) { todos.push(seis); sitios.push('[::1]'); }
+  const u = dgram.createSocket('udp4'); u.on('message', () => llegadas.push('udp')); await new Promise((ok) => u.on('error', ok).bind(port, '127.0.0.1', ok));
+  return { puerto: port, sitios, llegadas, cerrar: async () => { u.close(); await Promise.all(todos.map((x) => new Promise((ok) => { x.close(ok); x.closeAllConnections(); }))); } };
+}

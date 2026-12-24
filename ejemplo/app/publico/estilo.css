@@ -1,0 +1,18 @@
+:root { font-family: system-ui, sans-serif; color: #1d2433; background: #f5f6fa; line-height: 1.5; }
+[hidden] { display: none !important; }
+html, body { overflow-x: hidden; }
+body { margin: 0; }
+header { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; padding: 0.75rem 1.25rem; background: #1f3a5f; color: #fff; }
+.marca { margin: 0; font-weight: 700; }
+nav a { color: #fff; padding: 0.4rem 0.25rem; margin-right: 0.75rem; }
+nav a[aria-current] { font-weight: 700; text-decoration-thickness: 3px; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.25rem; }
+form { display: grid; gap: 0.75rem; padding: 1rem 1.25rem; background: #fff; border: 1px solid #cfd5e1; border-radius: 0.5rem; }
+form h2, form p { margin: 0; }
+label { display: grid; gap: 0.25rem; }
+input, select, button { font: inherit; padding: 0.55rem 0.7rem; border: 1px solid #6b7486; border-radius: 0.35rem; }
+button { background: #1f3a5f; color: #fff; border-color: #1f3a5f; cursor: pointer; }
+#aviso { min-height: 1.5em; color: #17603a; }
+#aviso.mal { color: #a11622; }
+table { width: 100%; min-width: 34rem; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid #cfd5e1; }

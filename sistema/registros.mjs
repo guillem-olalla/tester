@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 export function leerAgente(texto) {
   const lineas = texto.split('\n').filter(Boolean).map((l) => JSON.parse(l)), primera = lineas.find((l) => l.type === 'user')?.message?.content;
   const pedido = typeof primera === 'string' ? primera : (primera ?? []).map((c) => c.text ?? '').join('');
-  const m = /^Eres un agente del tester\. .*?t\.mjs <orden> ([\w-]+) ([\w-]+),/.exec(pedido);
+  const m = /^Eres un agente del tester\. .*?t\.mjs'? <orden> ([\w-]+) ([\w-]+),/.exec(pedido);
   if (!m) return null;
   const uso = new Map(), modelos = {};
   for (const l of lineas) {

@@ -3,37 +3,36 @@
 //   - Entra en el informe lo que falla tres de tres. Un guion que no se puede completar (el botón está tapado, no aparece)
 //     cuenta como que falla, igual que al medir el tester; si está mal escrito, no.
 //   - Todo lo demás sale aparte con su motivo, también lo que retiró el agente. Nada desaparece en silencio.
+//   - Lo que el agente vio y no supo repetir («visto») va en su propio apartado: nadie lo ha comprobado y no cuenta como fallo.
 //   - No gasta las acciones del agente ni toca su estado ni su registro. Tiene su propio tope de acciones y de tiempo; lo
 //     que quede al alcanzarlo sale como «sin comprobar».
+// Si se interrumpe (`senal`), lo que falte sale también como «sin comprobar» y el informe se escribe igual.
 // Los guiones van de uno en uno: con otros al lado, los que miden velocidad medirían la carga de la máquina.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cobertura, coberturaEnTexto, leerPasada, literal } from './cobertura.mjs';
+import { pedirCopia } from './copia.mjs';
 import { ejecutar, validarGuion } from './motor/guion.mjs';
-import { exigirLocal, Limite, Tope } from './motor/limites.mjs';
+import { avisoPuertos, exigirLocal, Limite, Tope } from './motor/limites.mjs';
 import { lanzarNavegador } from './motor/navegador.mjs';
 import { usoDe } from './registros.mjs';
 
 export const VECES = 3, TOPE = { acciones: 1000, minutos: 30 };
-export const AVISO_DECIDE = 'Que un fallo se repita no dice que haya que arreglarlo: puede ser algo hecho a propósito o una mejora que la aplicación no promete. Eso lo decide Guillem.';
+export const AVISO_DECIDE = 'Que un fallo se repita no dice que haya que arreglarlo: puede ser algo hecho a propósito o una mejora que la aplicación no promete. Eso lo decide quien lee el informe.';
 export const AVISO_CHROMIUM = 'Probado solo en Chromium, no en Safari.';
-const GRAVEDADES = ['grave', 'media', 'leve'];
-
-async function copia(fabrica) {
-  const r = await fetch(fabrica, { method: 'POST' });
-  if (!r.ok) throw new Error(`responde ${r.status}`);
-  return exigirLocal((await r.json()).url).href;
-}
+export const AVISO_VISTO = 'Lo vio el agente y no supo repetirlo. No está comprobado: no son fallos, son sitios donde mirar.';
+const GRAVEDADES = ['grave', 'media', 'leve'], INTERRUMPIDO = 'sin comprobar: se interrumpió la pasada';
 
 // Qué ha pasado con un aviso: { entra, motivo, pruebas }.
-async function comprobar({ h, conf, tope, navegador, captura }) {
+async function comprobar({ h, conf, tope, navegador, captura, senal, alBloquear }) {
   const mal = validarGuion(h.guion), pruebas = []; if (mal) return { motivo: `el guion está mal escrito: ${mal}`, pruebas };
   for (let i = 0; i < VECES; i++) {
-    let url; try { url = await copia(conf.fabrica); } catch (e) { return { motivo: `sin comprobar: no se ha podido arrancar una copia de la aplicación (${e.message})`, pruebas }; }
+    if (senal?.aborted) return { motivo: INTERRUMPIDO, pruebas };
+    let copia; try { copia = await pedirCopia(conf.fabrica); } catch (e) { return { motivo: `sin comprobar: no se ha podido arrancar una copia de la aplicación (${e.message})`, pruebas }; }
     try {
-      const r = await ejecutar({ navegador, url, guion: h.guion, tope, captura: pruebas.some((x) => x.resultado !== 'pasa') ? undefined : captura });
+      const r = await ejecutar({ navegador, url: copia.url, guion: h.guion, tope, puertos: conf.puertos, alBloquear, captura: pruebas.some((x) => x.resultado !== 'pasa') ? undefined : captura });
       pruebas.push({ resultado: r.resultado, paso: r.paso, motivo: r.motivo });
       if (r.malEscrito) return { motivo: `el guion está mal escrito: ${r.motivo}`, pruebas };
-    } catch (e) { return { motivo: `sin comprobar: ${e instanceof Limite ? `se alcanzó el tope del cierre, ${e.message}` : `error del tester, no de la aplicación: ${e.message}`}`, limite: e instanceof Limite, pruebas }; }
+    } catch (e) { if (senal?.aborted) return { motivo: INTERRUMPIDO, pruebas }; return { motivo: `sin comprobar: ${e instanceof Limite ? `se alcanzó el tope del cierre, ${e.message}` : `error del tester, no de la aplicación: ${e.message}`}`, limite: e instanceof Limite, pruebas }; } finally { await copia.soltar(); }
   }
   const fallan = pruebas.filter((x) => x.resultado !== 'pasa').length;
   if (fallan === VECES) return { entra: true, pruebas };
@@ -48,7 +47,7 @@ function dudas(h, pruebas) {
   return l;
 }
 
-export async function cerrarPasada({ dir, acciones = TOPE.acciones, minutos = TOPE.minutos, registros, navegador: prestado }) {
+export async function cerrarPasada({ dir, acciones = TOPE.acciones, minutos = TOPE.minutos, registros, uso, corte, senal, navegador: prestado }) {
   const conf = JSON.parse(readFileSync(`${dir}/config.json`, 'utf8'));
   if (conf.modo !== 'solo') throw new Error('esta orden solo cierra pasadas en modo «solo»');
   if (!existsSync(`${dir}/estado.json`)) throw new Error('el agente todavía no ha hecho nada en esta pasada');
@@ -56,35 +55,39 @@ export async function cerrarPasada({ dir, acciones = TOPE.acciones, minutos = TO
   exigirLocal(conf.fabrica);
   const estado = JSON.parse(readFileSync(`${dir}/estado.json`, 'utf8')), registro = leerPasada(dir), inicio = Date.now();
   const tope = new Tope({ acciones, ms: minutos * 60000 }), navegador = prestado ?? await lanzarNavegador();
-  const fallos = [], fuera = []; let agotado = null;
+  const fallos = [], fuera = [], bloqueados = new Set(estado.puertos_bloqueados), alBloquear = (puerto) => bloqueados.add(puerto); let agotado = null;
+  const cortar = () => { navegador.close().catch(() => {}); }; senal?.addEventListener('abort', cortar);     // así no espera a que acabe el guion que va
   mkdirSync(`${dir}/capturas`, { recursive: true });
   try {
     for (const h of estado.hallazgos) {
       const ficha = { id: h.id, titulo: h.titulo, categoria: h.categoria, gravedad: h.gravedad, esperado: h.esperado, ocurrido: h.ocurrido, guion: h.guion };
       if (h.estado === 'retirado') { fuera.push({ ...ficha, motivo: `lo retiró el agente: ${h.historia?.at(-1)?.retirado || 'no dijo por qué'}`, pruebas: [] }); continue; }
+      if (senal?.aborted) agotado = INTERRUMPIDO;
       if (agotado) { fuera.push({ ...ficha, motivo: agotado, pruebas: [] }); continue; }
       const captura = `capturas/cierre-${h.id}.png`; rmSync(`${dir}/${captura}`, { force: true });
-      const r = await comprobar({ h, conf, tope, navegador, captura: `${dir}/${captura}` });
+      const r = await comprobar({ h, conf, tope, navegador, captura: `${dir}/${captura}`, senal, alBloquear });
       if (r.limite) agotado = r.motivo;
       if (r.entra) fallos.push({ ...ficha, medido: r.pruebas[0], pruebas: r.pruebas, dudas: dudas(h, r.pruebas), captura: existsSync(`${dir}/${captura}`) ? captura : null }); else fuera.push({ ...ficha, motivo: r.motivo, pruebas: r.pruebas });
     }
-  } finally { if (!prestado) await navegador.close(); }
+  } finally { senal?.removeEventListener('abort', cortar); if (!prestado) await navegador.close(); }
   fallos.sort((a, b) => GRAVEDADES.indexOf(a.gravedad) - GRAVEDADES.indexOf(b.gravedad) || a.id.localeCompare(b.id));
   const informe = { pasada: conf.id, aplicacion: conf.descripcion, avisos: [AVISO_DECIDE, AVISO_CHROMIUM],
-    agente: { ...usoDe(registros, conf.id), acciones: Object.values(estado.gastadas).reduce((a, b) => a + b, 0), tope_acciones: conf.acciones, minutos: Math.round((registro.at(-1)?.t ?? 0) / 6000) / 10, tope_minutos: conf.minutos },
+    agente: { ...(uso ?? usoDe(registros, conf.id)), corte, acciones: Object.values(estado.gastadas).reduce((a, b) => a + b, 0), tope_acciones: conf.acciones, minutos: Math.round((registro.at(-1)?.t ?? 0) / 6000) / 10, tope_minutos: conf.minutos },
     cierre: { acciones: tope.gastadas, tope_acciones: acciones, minutos: Math.round((Date.now() - inicio) / 6000) / 10, tope_minutos: minutos },
-    fallos, fuera, seguridad: estado.seguridad.map((x) => x.texto), cobertura: cobertura(registro) };
+    puertos_bloqueados: [...bloqueados].sort((a, b) => a - b), fallos, vistos: estado.vistos ?? [], fuera, seguridad: estado.seguridad.map((x) => x.texto), cobertura: cobertura(registro) };
   writeFileSync(`${dir}/informe.json`, JSON.stringify(informe, null, 1)); writeFileSync(`${dir}/informe.md`, enTexto(informe));
   return informe;
 }
 
 const num = (n) => n.toLocaleString('es-ES'), cuantos = (n, que) => `${n} ${que}${n === 1 ? '' : 's'}`, linea = (t) => literal(t).replace(/\s+/g, ' ').trim();
 export function enTexto(i) {
-  const a = i.agente, modelos = Object.entries(a.modelos ?? {}), l = ['# Informe del tester', '', i.aplicacion, '', `**${cuantos(i.fallos.length, 'fallo')}** que se ${i.fallos.length === 1 ? 'repite' : 'repiten'} tres de tres. Fuera del informe, con su motivo: ${cuantos(i.fuera.length, 'aviso')}.`, '', ...i.avisos.map((x) => `- ${x}`), ''];
+  const a = i.agente, modelos = Object.entries(a.modelos ?? {}), l = ['# Informe del tester', '', i.aplicacion, '', `**${cuantos(i.fallos.length, 'fallo')}** que se ${i.fallos.length === 1 ? 'repite' : 'repiten'} tres de tres. Fuera del informe, con su motivo: ${cuantos(i.fuera.length, 'aviso')}.${i.vistos.length ? ` Vistos y no repetidos, sin comprobar: ${i.vistos.length}.` : ''}`, '', ...i.avisos.map((x) => `- ${x}`), ''];
   l.push('## Cómo se hizo', '', `- **Modelo del agente:** ${modelos.length ? modelos.map(([m, n]) => (modelos.length > 1 ? `${m} (${n} respuestas)` : m)).join(', ') : `no se ha podido leer: ${a.falta ?? 'su registro no lo dice'}`}`,
     `- **Acciones del agente:** ${a.acciones} de ${a.tope_acciones}`, `- **Tiempo del agente:** ${num(a.minutos)} minutos de ${a.tope_minutos}`,
-    `- **Tokens:** ${a.tokens ? `${num(a.tokens.nuevos)} nuevos, ${num(a.tokens.salida)} de salida y ${num(a.tokens.releidos)} releídos` : `no se han podido leer: ${a.falta}`}`,
+    `- **Tokens:** ${a.tokens ? `${a.minimo ? 'al menos ' : ''}${num(a.tokens.nuevos)} nuevos, ${num(a.tokens.salida)} de salida y ${num(a.tokens.releidos)} releídos` : `no se han podido leer: ${a.falta}`}`,
     `- **Comprobación sin modelo:** ${i.cierre.acciones} acciones de ${i.cierre.tope_acciones} y ${num(i.cierre.minutos)} minutos de ${i.cierre.tope_minutos}`, '', '## Fallos', '');
+  if (a.corte) l.splice(l.indexOf('## Fallos'), 0, `**Ojo:** el agente no terminó su trabajo: ${linea(a.corte)}. Este informe sale de lo que dejó apuntado.`, '');
+  if (i.puertos_bloqueados.length) l.splice(l.indexOf('## Fallos'), 0, `**Ojo:** ${avisoPuertos(i.puertos_bloqueados)}.`, '');
   if (!i.fallos.length) l.push('Ninguno.', '');
   for (const f of i.fallos) {
     const m = f.medido;
@@ -92,6 +95,7 @@ export function enTexto(i) {
     if (f.dudas.length) l.push(`**Ojo:** ${f.dudas.join('; ')}.`, '');
     l.push(f.captura ? `![${f.id}](${f.captura})` : 'Sin captura: no se pudo hacer.', '', '**Guion** (falla ahora; al arreglarlo tiene que pasar)', '', '```json', JSON.stringify(f.guion), '```', '');
   }
+  if (i.vistos.length) l.push('## Visto y no repetido', '', AVISO_VISTO, '', ...i.vistos.flatMap((v) => [`### ${v.id} · ${linea(v.titulo)}`, '', `**Qué pasó, según el agente:** ${linea(v.ocurrido)}`, '', `![${v.id}](${v.captura})`, '']));
   l.push('## Avisos que se quedan fuera', '', ...(i.fuera.length ? i.fuera.map((f) => `- **${f.id}, ${linea(f.titulo)}:** ${linea(f.motivo)}.`) : ['- Ninguno.']), '');
   l.push('## Visto de seguridad, sin probar', '', ...(i.seguridad.length ? i.seguridad.map((x) => `- ${linea(x)}`) : ['- Nada. El tester no la busca.']), '', coberturaEnTexto(i.cobertura));
   return `${l.join('\n').trimEnd()}\n`;
