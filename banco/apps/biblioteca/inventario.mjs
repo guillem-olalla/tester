@@ -1,0 +1,11 @@
+// Qué se le dice al tester (DESCRIPCION) y qué hay de verdad en la aplicación (INVENTARIO). El formato está explicado en
+// ../web/inventario.mjs.
+export const DESCRIPCION = 'Aplicación del mostrador de la biblioteca de un colegio. Quien atiende busca libros en el catálogo, los presta, los renueva y recoge las devoluciones, apunta reservas con cola cuando no quedan ejemplares y lleva la ficha de cada lector. No hace falta cuenta. Las reglas de préstamo están en «Normas».';
+export const INVENTARIO = {
+  pantallas: { catalogo: /^\/($|\?)/, libro: /^\/libro\//, prestamos: /^\/prestamos/, lectores: /^\/lectores$/, 'nuevo-lector': /^\/lectores\/nuevo/, lector: /^\/lector\//, normas: /^\/normas/ },
+  controles: { catalogo: ['searchbox "Título o autor"', 'combobox "Materia"', 'combobox "Para el curso"', 'checkbox "Solo disponibles"', 'button "Anterior"', 'button "Siguiente"', 'link "El faro'], libro: ['button "Prestar"', 'button "Reservar"', 'combobox "Lector"', 'button "Prestar a este lector"', 'button "Poner en la cola"', 'button "Cancelar"', 'button "Quitar la reserva', 'button "Renovar', 'button "Devolver'],
+    prestamos: ['combobox "Ver"', 'button "Renovar', 'button "Devolver'], lectores: ['searchbox "Nombre o curso"', 'link "Nuevo lector"', 'link "Hugo Lara"'], 'nuevo-lector': ['textbox "Nombre y apellidos"', 'combobox "Curso"', 'button "Crear la ficha"'],
+    lector: ['textbox "Nombre y apellidos"', 'combobox "Curso"', 'textbox "Correo de la familia (opcional)"', 'textbox "Observaciones (opcional)"', 'button "Guardar la ficha"', 'button "Renovar', 'button "Devolver'] },
+  estados: { 'sin resultados': /No hay ningún libro así/, 'libro prestado': /Prestado a/, 'libro devuelto': /» devuelto\./, 'apartado para la cola': /le toca a/, 'renovado': /se devuelve ahora el/, 'lo espera otra persona': /Lo espera otra persona/, 'renovado dos veces': /Ya se ha renovado 2 veces/, 'libro de consulta': /Es un libro de consulta/, 'todos prestados': /Todos prestados/,
+    'en la cola': /en el puesto \d+/, 'préstamo rechazado': /ya tiene|está apartado para otra persona|Elige a quién/, atrasado: /Atrasado/, 'errores de la ficha': /Escribe el nombre|Elige un curso/, 'ficha guardada': /Ficha guardada/, 'fallo de red': /No hemos podido conectar/, 'no existe': /no existe\./ },
+};

@@ -1,0 +1,50 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.5 Georgia, serif; color: #2b211a; background: #fffaf1; }
+.cabecera { display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: center; padding: 14px 20px; background: #6b2f14; }
+.cabecera a, .cabecera button { color: #fff; background: none; border: 0; text-decoration: none; padding: 6px 2px; font: inherit; }
+.cabecera a:hover, .cabecera button:hover { text-decoration: underline; }
+.cabecera .quien { color: #f6dfcd; }
+.cabecera .marca { font-weight: 700; font-size: 21px; }
+nav { display: flex; flex-wrap: wrap; gap: 2px 18px; align-items: center; }
+main { max-width: 1040px; margin: 0 auto; padding: 20px; min-height: 60vh; }
+footer { padding: 20px; text-align: center; color: #5d4c3f; font-size: 15px; }
+h1 { font-size: 29px; line-height: 1.2; margin: 8px 0 14px; } h2 { font-size: 20px; margin: 22px 0 8px; }
+a { color: #7a3413; }
+label, legend { font-weight: 600; padding: 0; }
+.campo > label, .filtros label { display: block; margin-bottom: 4px; }
+input, select, textarea, button, .boton { font: inherit; padding: 8px 12px; border: 1px solid #83705f; border-radius: 5px; background: #fff; color: inherit; max-width: 100%; }
+input[type=checkbox], input[type=radio] { width: 20px; height: 20px; vertical-align: middle; margin: 0 6px 0 0; }
+input[type=number] { width: 84px; }
+button, .boton { background: #7a3413; color: #fff; border-color: #7a3413; cursor: pointer; text-decoration: none; display: inline-block; }
+button.suave, .boton.suave { background: #fff; color: #7a3413; }
+button:disabled { background: #e6dfd6; color: #5a4f46; border-color: #b9ada0; cursor: not-allowed; }
+.filtros { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-bottom: 16px; }
+.productos { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.productos li, .tarjeta { background: #fff; border: 1px solid #e4d6c3; border-radius: 8px; padding: 14px; }
+.productos h2 { font-size: 18px; margin: 0; } .productos p { margin: 4px 0; }
+.precio { font-weight: 700; }
+.poner { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.campo { margin: 0 0 16px; max-width: 560px; border: 0; padding: 0; min-width: 0; }
+.campo textarea, .campo input[type=email], .campo input[type=password], .campo input[type=tel] { width: 100%; }
+.campo .opcion { display: block; font-weight: 400; margin: 6px 0; }
+.pista { font-size: 15px; color: #5d4c3f; margin: 4px 0 0; }
+.error { color: #9c1c0c; font-weight: 600; margin: 4px 0 0; }
+.aviso { border-left: 4px solid #7a3413; background: #f8ecdc; padding: 10px 14px; margin: 14px 0; }
+[tabindex='-1']:focus { outline: none; }
+.aviso.mal { border-color: #9c1c0c; background: #fce9e5; }
+.lineas { list-style: none; padding: 0; } .lineas li { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e4d6c3; }
+.lineas .que { flex: 1 1 220px; } .lineas .precio { min-width: 80px; text-align: right; }
+.total { font-size: 21px; font-weight: 700; }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; align-items: center; }
+.tarjeta { margin-bottom: 12px; } .tarjeta h2 { margin: 0 0 4px; } .tarjeta p { margin: 4px 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; } dt { font-weight: 600; } dd { margin: 0; overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; background: #fff; } th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid #e4d6c3; }
+.pedidos .nota, .pedidos .cliente { overflow-wrap: anywhere; }
+td ul { margin: 0; padding-left: 18px; }
+.nota { font-style: italic; }
+.botones { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 760px) {
+  .pedidos, .pedidos tbody, .pedidos tr, .pedidos td { display: block; } .pedidos thead { display: none; }
+  .pedidos tr { border: 1px solid #e4d6c3; border-radius: 8px; margin-bottom: 12px; padding: 6px; } .pedidos td { border: 0; padding: 4px 8px; }
+}
+@media (max-width: 760px) { .pedidos td[data-t]::before { content: attr(data-t) ': '; font-weight: 600; font-style: normal; } }

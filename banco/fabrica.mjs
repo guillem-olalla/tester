@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = new URL('./apps/', import.meta.url);
-export const APPS = ['web', 'movil', 'saas'];
+export const APPS = ['web', 'movil', 'saas', 'panaderia', 'biblioteca'];
 const TIPOS = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json', webmanifest: 'application/manifest+json', svg: 'image/svg+xml' };
 
 export async function leerBanco() {
