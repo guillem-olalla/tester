@@ -14,7 +14,7 @@ before(async () => {
   servicio = crearServicio(dir);
 });
 after(async () => { await servicio.cerrar(); await app.cerrar(); rmSync(dir, { recursive: true, force: true }); });
-const nueva = (id, mas = {}) => { mkdirSync(`${dir}${id}`); writeFileSync(`${dir}${id}/config.json`, JSON.stringify({ ...configurar({ id, fabrica: `${app.url}nueva`, descripcion: 'Un contador', ...mas }) })); return (orden, agente, datos) => servicio.atender({ orden, pasada: id, agente, datos }); };
+const nueva = (id, mas = {}) => { mkdirSync(`${dir}${id}`); writeFileSync(`${dir}${id}/config.json`, JSON.stringify({ ...configurar({ id, fabrica: `${app.url}nueva`, descripcion: 'Un contador', modo: 'sistema', ...mas }) })); return (orden, agente, datos) => servicio.atender({ orden, pasada: id, agente, datos }); };
 const sumar = { a: 'pulsar', en: 'button "Sumar"' }, BUENO = { pasos: [sumar, { c: 'texto', hay: '1' }, sumar, { c: 'texto', hay: '2' }] };
 const aviso = { titulo: 'Salta un número', categoria: 'datos', gravedad: 'media', esperado: 'Pasa de 1 a 2', ocurrido: 'Pasa de 1 a 3', guion: BUENO };
 
@@ -74,7 +74,7 @@ test('un rechazado no puede entrar en el informe', async () => {
 });
 
 test('el tope es de toda la pasada y cada agente tiene su parte', async () => {
-  const pedir = nueva('p-tope', { acciones: 20 }), parte = configurar({ id: 'xxxx', fabrica: app.url, descripcion: 'x', acciones: 20 }).reparto['rompedor-1'];
+  const pedir = nueva('p-tope', { acciones: 20 }), parte = configurar({ id: 'xxxx', fabrica: app.url, descripcion: 'x', acciones: 20, modo: 'sistema' }).reparto['rompedor-1'];
   assert.equal(parte, 4);
   const r = await pedir('actuar', 'rompedor-1', { espero: 'sube', acciones: Array(10).fill(sumar) });
   assert.match(r, /has gastado tus 4 acciones/); assert.match(r, /el resto no se ha hecho/);

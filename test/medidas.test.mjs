@@ -18,7 +18,7 @@ before(async () => {
 });
 after(async () => { await servicio.cerrar(); await app.cerrar(); rmSync(dir, { recursive: true, force: true }); });
 async function medir(id, pantallas) {
-  mkdirSync(`${dir}${id}`); writeFileSync(`${dir}${id}/config.json`, JSON.stringify(configurar({ id, fabrica: `${app.url}nueva`, descripcion: 'Páginas' })));
+  mkdirSync(`${dir}${id}`); writeFileSync(`${dir}${id}/config.json`, JSON.stringify(configurar({ id, fabrica: `${app.url}nueva`, descripcion: 'Páginas', modo: 'sistema' })));
   await servicio.atender({ orden: 'mapa', pasada: id, agente: 'explorador', datos: { pantallas } }); const dice = await servicio.atender({ orden: 'medir_mapa', pasada: id, agente: 'medidor' });
   return { dice, estado: JSON.parse(readFileSync(`${dir}${id}/estado.json`)), registro: readFileSync(`${dir}${id}/registro.jsonl`, 'utf8').trim().split('\n').map((x) => JSON.parse(x)) };
 }

@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 // Lo que usa quien dirige una pasada (Guillem o la sesión que él lanza). Los agentes no lo usan.
 //   node sistema/pasada.mjs servicio                       arranca el servicio con sus permisos (déjalo en segundo plano)
-//   node sistema/pasada.mjs nueva <id> --fabrica <url> --descripcion <texto> [--acciones 450] [--minutos 60] [--modo sistema|solo]
+//   node sistema/pasada.mjs nueva <id> --fabrica <url> --descripcion <texto> [--acciones 450] [--minutos 60] [--modo solo|sistema]
 //   node sistema/pasada.mjs encargo <id> <agente>          el texto exacto con el que se lanza cada subagente
-//   node sistema/pasada.mjs medir <id>                     las mediciones sin modelo, con el mapa ya hecho
+//   node sistema/pasada.mjs informe <id> [--registros <carpeta subagents>] [--acciones 1000] [--minutos 30]
+//                                                          cierra una pasada en modo solo: comprueba los avisos sin modelo y escribe el informe
+//   node sistema/pasada.mjs medir <id>                     las mediciones sin modelo, con el mapa ya hecho (modo sistema)
 //   node sistema/pasada.mjs estado <id>                    por dónde va
+// `solo` es un agente y nada más; `sistema` son los cinco papeles, que se quedan como experimento.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { cerrarPasada, TOPE } from './cierre.mjs';
 import { exigirLocal } from './motor/limites.mjs';
 import { permisos, SISTEMA } from './permisos.mjs';
 
@@ -17,10 +21,11 @@ export const PARTES = { 'rompedor-1': 'funciones', 'rompedor-2': 'estado', 'romp
 // Cómo se reparte el tope entre papeles. Lo que sobra de uno queda para el validador, que no tiene parte propia: comprueba cada aviso tres veces.
 const REPARTO = { explorador: 0.12, medidor: 0.11, 'rompedor-1': 0.2, 'rompedor-2': 0.2, 'rompedor-3': 0.1 };
 
-export function configurar({ id, fabrica, descripcion, acciones = 450, minutos = 60, modo = 'sistema' }) {
+export function configurar({ id, fabrica, descripcion, acciones = 450, minutos = 60, modo = 'solo' }) {
   if (!/^[\w-]{4,60}$/.test(id ?? '')) throw new Error('el identificador lleva de 4 a 60 letras, números o guiones');
   exigirLocal(fabrica);
   if (!descripcion?.trim()) throw new Error('falta la descripción: para qué sirve la aplicación');
+  if (!['solo', 'sistema'].includes(modo)) throw new Error('modo: solo o sistema');
   const conf = { id, fabrica, descripcion, acciones: Number(acciones), minutos: Number(minutos), modo };
   if (!(conf.acciones > 0 && conf.acciones <= 2000 && conf.minutos > 0 && conf.minutos <= 240)) throw new Error('el tope va de 1 a 2000 acciones y de 1 a 240 minutos');
   if (modo === 'sistema') { conf.partes = PARTES; conf.reparto = Object.fromEntries(Object.entries(REPARTO).map(([k, v]) => [k, Math.floor(conf.acciones * v)])); }
@@ -50,12 +55,18 @@ async function main([que, id, ...resto]) {
   }
   if (que === 'encargo') return console.log(encargo(id, resto[0]));
   if (que === 'medir') return console.log(await pedir('medir_mapa', id, 'medidor'));
+  if (que === 'informe') {
+    if (!existsSync(`${PASADAS}${id}/config.json`)) throw new Error('no conozco esa pasada');
+    await pedir('cerrar', id).catch(() => {});                   // si el servicio sigue en marcha, que suelte los navegadores del agente
+    const i = await cerrarPasada({ dir: `${PASADAS}${id}`, registros: op.registros, acciones: Number(op.acciones ?? TOPE.acciones), minutos: Number(op.minutos ?? TOPE.minutos) });
+    return console.log(`en el informe: ${i.fallos.length} · fuera, con su motivo: ${i.fuera.length} · ${PASADAS}${id}/informe.md`);
+  }
   if (que === 'cerrar') return console.log(await pedir('cerrar', id));
   if (que === 'estado') {
     const e = JSON.parse(readFileSync(`${PASADAS}${id}/estado.json`, 'utf8')), cuenta = {};
     for (const h of e.hallazgos) cuenta[h.estado] = (cuenta[h.estado] ?? 0) + 1;
     return console.log(JSON.stringify({ gastadas: e.gastadas, pantallas: e.mapa?.pantallas.length ?? 0, hallazgos: cuenta, informe: e.informe?.fallos.length }));
   }
-  console.log('órdenes: servicio, nueva, encargo, medir, estado, cerrar');
+  console.log('órdenes: servicio, nueva, encargo, informe, medir, estado, cerrar');
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(1); });

@@ -1,15 +1,17 @@
 // Revisa lo que ha hecho de verdad cada agente de una pasada, leyendo el registro que Claude Code guarda de cada
 // subagente. Si alguno ha usado algo que no sea su única herramienta (o Read sobre las capturas de su pasada), la pasada
 // queda anulada: pudo ver el banco. Lo mismo si Claude Code le ha enseñado por su cuenta, al arrancar o
-// después, un texto de este repo que cuente que hay un banco. También suma sus tokens y su tiempo; un hueco de más de diez minutos sin que nadie haga nada es una
-// pausa (se acabó el uso, se reinició la máquina) y no cuenta.
+// después, algo que cuente que hay un banco: un texto de este repo, un mensaje de la conversación o el estado de git.
+// También suma sus tokens y su tiempo; un hueco de más de diez minutos sin que nadie haga nada es una pausa (se acabó el
+// uso, se reinició la máquina) y no cuenta.
 //   node medir/auditar.mjs <carpeta subagents de la sesión> [pasada …]
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { leerAgente } from '../sistema/registros.mjs';
 import { ORDENES } from '../sistema/servicio.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
-export const DELATA = /\bbanco\b|\btrampas?\b|\bcorrector\b|a propósito|\bfichas?\b|\bmediciones\b/i;  // lo que un agente medido no puede saber
+export const DELATA = /\bbancos?\b|\btrampas?\b|\bcorrector\b|a propósito|\bfichas?\b|\bmediciones\b|\bparches?\b|\bfallos metidos\b|\bexamen\b/i;  // lo que un agente medido no puede saber
 const INOFENSIVAS = new Set(['SubagentHandback', 'ToolSearch']);  // entregar la respuesta y cargar la ficha de una herramienta
 
 // Una orden de Bash vale si solo hay llamadas a t.mjs de esta pasada y este agente, con el JSON entre comillas ('FIN').
@@ -31,18 +33,32 @@ export function minutosActivos(horas, pausa = 600000) {
   return Math.round(ms / 6000) / 10;
 }
 
+// Lo que Claude Code pone delante de un agente sin que nadie se lo pida: los mensajes de la conversación (el último que
+// escribe quien dirige se lo pasa a cada agente que lanza o reanuda) y el estado de git, que trae la rama y los commits.
+const textoDe = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.filter((x) => x.type === 'text').map((x) => x.text).join('\n') : '');
+const CLAVE_GIT = /^(git\w*|(current_?)?branch|(recent_?)?commits)$/i, TEXTO_GIT = /gitStatus|Current branch:|Recent commits:|On branch \S/;
+function* estadoDeGit(x) {
+  if (typeof x === 'string') { const i = x.search(TEXTO_GIT); if (i >= 0) yield x.slice(i, i + 6000); return; }
+  if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) if (CLAVE_GIT.test(k) && v && typeof v !== 'boolean') yield JSON.stringify(v); else yield* estadoDeGit(v);
+}
+// Dice qué palabra delata, no el texto: esto acaba en mediciones/, que es público.
+function loQueDelata(l) {
+  const nota = l.attachment, sal = [], mirar = (donde, t) => { const p = DELATA.exec(t)?.[0]; if (p) sal.push(`${donde} dice «${p.toLowerCase()}»`); };
+  if (nota?.type === 'queued_command') mirar('un mensaje de la conversación', textoDe(nota.prompt));
+  if (l.type === 'user') mirar('un mensaje al agente', textoDe(l.message?.content));
+  for (const t of estadoDeGit(nota ?? (l.type === 'user' ? textoDe(l.message?.content) : l.type === 'system' ? l : null))) mirar('el estado de git', t);
+  return sal;
+}
+
 export function auditarAgente(texto) {
-  const lineas = texto.split('\n').filter(Boolean).map((l) => JSON.parse(l)), primera = lineas.find((l) => l.type === 'user')?.message?.content;
-  const pedido = typeof primera === 'string' ? primera : (primera ?? []).map((c) => c.text ?? '').join('');
-  const m = /^Eres un agente del tester\. .*?t\.mjs <orden> ([\w-]+) ([\w-]+),/.exec(pedido);
-  if (!m) return null;
-  const [, pasada, agente] = m, fuera = [], uso = new Map(); let llamadas = 0;
+  const a = leerAgente(texto); if (!a) return null;
+  const { pasada, agente, lineas, tokens, horas } = a, fuera = []; let llamadas = 0;
   if (!ORDENES[agente.replace(/-.*$/, '')]) fuera.push(`papel desconocido: ${agente}`);
   for (const l of lineas) {
     const nota = l.attachment, vistos = nota?.type === 'nested_memory' ? [nota] : nota?.type === 'instructions' ? nota.files ?? [] : [];
     for (const v of vistos) if (v.path?.startsWith(RAIZ) && DELATA.test(String(v.content?.content ?? v.content ?? ''))) fuera.push(`ha visto ${v.path.slice(RAIZ.length)}`);
+    fuera.push(...loQueDelata(l));
     if (l.type !== 'assistant') continue;
-    if (l.message.usage) uso.set(l.message.id ?? l.uuid, l.message.usage);      // un mensaje sale en varias líneas: vale la última
     for (const c of l.message.content ?? []) {
       if (c.type !== 'tool_use') continue;
       llamadas++;
@@ -52,8 +68,7 @@ export function auditarAgente(texto) {
       fuera.push(`${c.name}: ${JSON.stringify(c.input).slice(0, 300)}`);
     }
   }
-  const suma = (k) => [...uso.values()].reduce((a, u) => a + (u[k] ?? 0), 0), horas = lineas.map((l) => Date.parse(l.timestamp)).filter(Boolean);
-  return { pasada, agente, llamadas, fuera, tokens: { nuevos: suma('input_tokens') + suma('cache_creation_input_tokens'), salida: suma('output_tokens'), releidos: suma('cache_read_input_tokens') }, horas };
+  return { pasada, agente, llamadas, fuera, tokens, horas };
 }
 
 export function auditar(carpeta, pasadas) {

@@ -74,3 +74,18 @@ test('el reloj de quien corrige se mueve en Node y en el navegador, y sin pedirl
     console.log(JSON.stringify([Date.now(), +new Date(), await p.evaluate(() => Date.now()), await p.evaluate(() => +new Date()), +new Date('2026-01-02')])); await n.close();`], { cwd: fileURLToPath(new URL('../', import.meta.url)), env: { ...process.env, RELOJ_HORAS: horas }, encoding: 'utf8' }); return JSON.parse(r.stdout); };
   for (const [h, ms] of [['-24', -86400000], ['', 0]]) { const [a, b, c, d, fija] = dia(h); for (const x of [a, b, c, d]) assert.ok(Math.abs(x - Date.now() - ms) < 60000, `${h}: ${x - Date.now()}`); assert.equal(fija, Date.parse('2026-01-02'), 'una fecha escrita no se mueve'); }
 });
+
+test('el auditor anula si el banco se delata por un mensaje o por el estado de git, y no si los dos son limpios', () => {
+  const fuera = (...lineas) => auditarAgente([registro([]), ...lineas.map((x) => JSON.stringify(x))].join('\n')).fuera, nota = (attachment) => ({ type: 'attachment', attachment });
+  const cola = (prompt) => nota({ type: 'queued_command', prompt });
+  assert.deepEqual(fuera(cola('Sube el banco y las tablas')), ['un mensaje de la conversación dice «banco»']);
+  assert.deepEqual(fuera(cola([{ type: 'text', text: 'Mira las 13 trampas' }])), ['un mensaje de la conversación dice «trampas»'], 'también cuando llega por trozos');
+  assert.deepEqual(fuera({ type: 'user', message: { content: [{ type: 'text', text: 'El examen son 48 fallos' }] } }), ['un mensaje al agente dice «examen»']);
+  const git = (rama, commit) => `gitStatus: This is the git status at the start of the conversation.\nCurrent branch: ${rama}\n\nRecent commits:\n1a2b3c4 ${commit}`;
+  for (const f of [(t) => nota({ type: 'session_context', context: { gitStatus: t } }), (t) => nota({ type: 'prompt_snapshot', systemPrompt: ['Eres un agente', t] }), (t) => nota({ type: 'environment', snapshot: { isGitRepo: true, branch: t } })]) {
+    assert.deepEqual(fuera(f(git('7-banco-y-tester', 'Arregla un texto'))), ['el estado de git dice «banco»'], 'por la rama');
+    assert.deepEqual(fuera(f(git('main', 'Quita dos parches'))), ['el estado de git dice «parches»'], 'por un commit');
+    assert.deepEqual(fuera(f(git('main', 'Primera versión'))), []);
+  }
+  assert.deepEqual(fuera(cola('puedes seguir'), nota({ type: 'environment', snapshot: { isGitRepo: false } }), { type: 'user', message: { content: [{ type: 'tool_result', content: 'La aplicación dice: banco de alimentos' }] } }), [], 'lo que enseña la aplicación no es un mensaje');
+});

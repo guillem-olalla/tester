@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { IP_FUERA } from './ayuda.mjs';
 
-const RAIZ = fileURLToPath(new URL('..', import.meta.url)), LIM = 'sistema/motor/limites.mjs', NAV = 'sistema/motor/navegador.mjs', PAS = 'sistema/pasada.mjs', SER = 'sistema/servicio.mjs', PER = 'sistema/permisos.mjs';
+const RAIZ = fileURLToPath(new URL('..', import.meta.url)), LIM = 'sistema/motor/limites.mjs', NAV = 'sistema/motor/navegador.mjs', PAS = 'sistema/pasada.mjs', SER = 'sistema/servicio.mjs', PER = 'sistema/permisos.mjs', CIE = 'sistema/cierre.mjs';
 const CONTROLES = [
   // [qué se quita, archivo, texto original, texto sin el control, archivo de test, test que tiene que fallar]
   ['solo direcciones locales', LIM, "if (!esLocal(url)) throw new Limite(`solo direcciones de esta máquina, no ${url.hostname}`);", '', 'limites', 'direcciones: solo valen'],
@@ -23,6 +23,8 @@ const CONTROLES = [
   ['tope de acciones', LIM, 'if (this.gastadas + n > this.acciones) throw new Limite(`tope de acciones alcanzado (${this.acciones})`);', '', 'limites', 'tope de acciones'],
   ['tope de tiempo', LIM, 'if (Date.now() - this.inicio > this.ms) throw new Limite(`tope de tiempo alcanzado (${Math.round(this.ms / 1000)} s)`);', '', 'limites', 'tope de tiempo'],
   ['cada acción gasta', NAV, "this.tope.gastar(a === 'a_la_vez' ? (accion.acciones ?? []).length || 1 : 1);", '', 'limites', 'tope de acciones'],
+  ['tope de acciones del cierre', CIE, 'new Tope({ acciones, ms: minutos * 60000 })', 'new Tope({ acciones: 1e9, ms: minutos * 60000 })', 'cierre', 'el cierre tiene su propio tope de acciones'],
+  ['tope de tiempo del cierre', CIE, 'new Tope({ acciones, ms: minutos * 60000 })', 'new Tope({ acciones, ms: 1e9 })', 'cierre', 'el cierre tiene su propio tope de tiempo'],
   ['permisos del servicio', PER, "return ['--permission', ", "return []; return ['--permission', ", 'aislamiento', 'el servicio no puede leer el banco'],
   ['cada papel, solo sus órdenes', SER, "if (!ORDENES[papelDe(agente)].includes(orden)) throw", 'if (false) throw', 'servicio', 'cada papel solo puede pedir lo suyo'],
 ];
