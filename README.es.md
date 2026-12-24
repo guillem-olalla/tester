@@ -8,7 +8,7 @@ Un agente de IA que usa tu aplicación web como la usaría una persona descuidad
 2. **Un programa sin modelo** ejecuta cada guion tres veces, siempre en una copia recién arrancada de tu aplicación. Al informe solo llega como fallo lo que falla las tres. Lo demás sale aparte, con su motivo.
 3. **El informe** trae, de cada fallo, el guion, lo que se esperaba, lo que pasó y una captura. También dice qué pantallas visitó el agente, qué controles no usó nunca, el modelo exacto y los tokens gastados.
 
-![Una página de un informe de verdad: un fallo con sus pasos, lo que se esperaba, lo que pasó y una captura](docs/informe.png)
+![Parte de un informe de verdad: un fallo con sus pasos, lo que se esperaba, lo que pasó y una captura](docs/informe.png)
 
 El informe entero del que sale está en [`ejemplo/informe/`](ejemplo/informe/informe.md).
 
@@ -83,7 +83,9 @@ La carpeta de registros es `~/.claude/projects/<proyecto>/<sesión>/subagents/`:
 
 Cuenta en tu plan de Claude. Si tienes `ANTHROPIC_API_KEY` en tu entorno, Claude Code usa esa clave y la pagas tú; la orden te avisa.
 
-Lo que más cuenta es el número de acciones. En la versión anterior, con 450 por aplicación (lo que trae de serie), cada pasada tardó unos 11 minutos y gastó entre 180.000 y 310.000 tokens nuevos y de salida, más de 5 a 6 millones releídos de la caché.
+**El ejemplo:** la pasada guardada en `ejemplo/informe/` duró dos minutos y medio y gastó 24.000 tokens nuevos, 7000 de salida y 207.000 releídos de la caché. La tuya será distinta.
+
+**Una aplicación entera:** lo que más cuenta es el número de acciones. En la versión anterior, con 450 por aplicación (lo que trae de serie), cada pasada tardó unos 11 minutos y gastó entre 180.000 y 310.000 tokens nuevos y de salida, más de 5 a 6 millones releídos de la caché.
 
 Antes de empezar, la orden dice el modelo y los topes. Al acabar, los tokens. La comprobación final no usa modelo.
 

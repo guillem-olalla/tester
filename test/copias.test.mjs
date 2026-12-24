@@ -24,7 +24,7 @@ before(() => {
 });
 after(() => { for (const x of vivosCon(marca)) try { process.kill(parseInt(x, 10), 'SIGKILL'); } catch { /* ya no estaba */ }      // si algo de aquí falla, que no se quede por la máquina
   rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
-const con = async (op, obra) => { const f = await crearFabrica({ carpeta: app, orden: 'node servidor.mjs', arranque: 20, ...op }); try { return await obra(f); } finally { await f.cerrar(); } };
+const con = async (op, obra) => { const f = await crearFabrica({ carpeta: app, orden: `node servidor.mjs ${marca}`, arranque: 20, ...op }); try { return await obra(f); } finally { await f.cerrar(); } };
 const lee = async (c) => (await fetch(c.url)).json();
 
 test('un .env no llega a la copia, a ninguna profundidad ni por un enlace, y se dice', async () => con({}, async (f) => {
@@ -72,7 +72,7 @@ test('{puerto} en la orden, para la que no mira PORT', async () => con({ orden: 
 test('si matan de golpe a quien lanzó las copias, el vigilante las cierra y las borra', { timeout: 60000 }, async () => {
   const url = (x) => JSON.stringify(pathToFileURL(fileURLToPath(new URL(`../sistema/${x}`, import.meta.url))).href), antes = readdirSync(tmpdir());
   const h = spawn(process.execPath, ['--input-type=module', '-e', `const { crearFabrica } = await import(${url('copias.mjs')}), { crearVigilante } = await import(${url('procesos.mjs')});
-    const f = await crearFabrica({ carpeta: ${JSON.stringify(app)}, orden: 'node servidor.mjs', vigilante: crearVigilante() }); await f.nueva(); await f.nueva(); console.log(f.raiz); setInterval(() => {}, 1000);`], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const f = await crearFabrica({ carpeta: ${JSON.stringify(app)}, orden: 'node servidor.mjs ${marca}', vigilante: crearVigilante() }); await f.nueva(); await f.nueva(); console.log(f.raiz); setInterval(() => {}, 1000);`], { stdio: ['ignore', 'pipe', 'inherit'] });
   const raiz = await new Promise((ok) => h.stdout.once('data', (x) => ok(String(x).trim()))); assert.equal(vivosCon(marca).filter((x) => /setInterval/.test(x)).length, 2 + vivosCon(marca).filter((x) => /crearFabrica/.test(x)).length);
   h.kill('SIGKILL'); await hasta(() => !vivosCon(marca).length && !existsSync(raiz)); assert.ok(!antes.includes(path.basename(raiz)));
 });

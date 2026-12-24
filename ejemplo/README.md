@@ -6,7 +6,7 @@
 npm run ejemplo
 ```
 
-`informe/` es el informe de una pasada de verdad con esa orden. Otra pasada puede encontrar más, menos u otros.
+`informe/` es el informe de una pasada de verdad con esa orden, tal como salió. Encontró los cuatro de abajo y uno más que nadie puso a propósito: «12abc» se guarda como 12,00. Sale de la misma línea que el de la coma. Otra pasada puede encontrar más, menos u otros.
 
 **Si quieres que la prueba sea limpia, no se lo cuentes al agente:** solo recibe la descripción que hay en `app/package.json`, que no dice nada de fallos.
 

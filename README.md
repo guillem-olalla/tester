@@ -8,7 +8,7 @@ An AI agent that uses your web application the way a careless, impatient or badl
 2. **A program with no model** runs each script three times, always on a freshly started copy of your application. Only what fails three out of three reaches the report as a bug. Everything else is listed separately, with the reason.
 3. **The report** has, for each bug, the script, what was expected, what happened and a screenshot. It also says which screens the agent visited, which controls it never used, the exact model and the tokens spent.
 
-![A page of a real report: a bug with its steps, what was expected, what happened and a screenshot](docs/informe.png)
+![Part of a real report: a bug with its steps, what was expected, what happened and a screenshot](docs/informe.png)
 
 The full report it comes from is in [`ejemplo/informe/`](ejemplo/informe/informe.md). **The command output, the agent and the reports are in Spanish** for now.
 
@@ -83,7 +83,9 @@ The transcripts folder is `~/.claude/projects/<project>/<session>/subagents/`: t
 
 It counts against your Claude plan. If `ANTHROPIC_API_KEY` is in your environment, Claude Code uses that key instead and you pay for it; the command warns you.
 
-The number of actions is what decides it. In the previous version, with 450 actions per application (the default), each run took about 11 minutes and 180,000 to 310,000 new and output tokens, plus 5 to 6 million re-read from the cache.
+**The example:** the run saved in `ejemplo/informe/` took two and a half minutes and spent 24,000 new tokens, 7,000 output tokens and 207,000 re-read from the cache. Yours will differ.
+
+**A whole application:** the number of actions is what decides it. In the previous version, with 450 actions per application (the default), each run took about 11 minutes and 180,000 to 310,000 new and output tokens, plus 5 to 6 million re-read from the cache.
 
 Before starting, the command says the model and the limits. When it finishes, the tokens. The final check uses no model.
 
