@@ -1,5 +1,8 @@
-# `tests`: la suite entera (npm test). `banco`: demuestra, por grupos y a la vez, que el guion de cada fallo falla con él y
-# pasa sin él, tres veces de tres, y lo mismo con las trampas. No mide el tester: eso necesita agentes y se hace a mano.
+# `tests`: la suite entera (npm test) en Linux, macOS y Windows. `banco`: demuestra, por grupos y a la vez, que el guion de
+# cada fallo falla con él y pasa sin él, tres veces de tres, y lo mismo con las trampas; solo en Linux, como todo lo que
+# solo sirve para medir. No mide el tester: eso necesita agentes y se hace a mano.
+# Los tests que lanzan Claude Code usan el de verdad, con versión fija, contra una API de mentira: ni modelo, ni cuenta, ni
+# secretos, así que también corren en el PR de un fork. EXIGE_CLAUDE hace que falte sea un error y no un test saltado.
 # Repo público: sus minutos no cuestan. La única acción de fuera va fijada por SHA; Node sale del que trae la máquina.
 name: ci
 
@@ -16,14 +19,28 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   tests:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [ubuntu-24.04, macos-15, windows-2025]
+    env:
+      EXIGE_CLAUDE: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - run: ls -d "$RUNNER_TOOL_CACHE"/node/22.*/x64/bin | tail -1 >> "$GITHUB_PATH"
+      - name: Node 22, el que trae la máquina
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then cygpath -w "$(ls -d "$(cygpath -u "$RUNNER_TOOL_CACHE")"/node/22.*/x64 | tail -1)" >> "$GITHUB_PATH"
+          else ls -d "$RUNNER_TOOL_CACHE"/node/22.*/*/bin | tail -1 >> "$GITHUB_PATH"; fi
       - run: node --version && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: npm install -g --no-audit --no-fund @anthropic-ai/claude-code@2.1.358 && claude --version
       - run: npm test
 
   banco:

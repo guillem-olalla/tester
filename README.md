@@ -1,72 +1,129 @@
 # tester
 
-Un agente que usa una aplicación como la usaría una persona descuidada, impaciente o con mala conexión, intenta romperla y escribe un informe para que otro la arregle. No arregla nada y no mira la seguridad.
+[En español](README.es.md)
 
-## Cómo trabaja
+An AI agent that uses your web application the way a careless, impatient or badly connected person would, tries to break it, and writes a report so that someone else can fix it. It doesn't fix anything and it doesn't look at security.
 
-1. **Un agente** usa la aplicación con un navegador de verdad, intenta romperla y anota cada fallo con un guion: una lista de pasos en JSON que falla mientras el fallo existe y pasa cuando se arregla. Un guion no es código, así que ejecutarlo no tiene peligro.
-2. **Un programa sin modelo** ejecuta cada guion tres veces, siempre en una copia recién arrancada. Al informe solo llega lo que falla las tres. Lo demás sale en una lista aparte con su motivo.
-3. **El informe** trae, de cada fallo, el guion, lo que se esperaba, lo que pasó y una captura. Añade qué pantallas visitó el agente, qué controles vio y cuáles no usó nunca, con qué modelo y cuánto gastó.
+1. **An agent** drives a real browser and writes down each bug with a script: a list of steps in JSON that fails while the bug exists and passes once it's fixed. A script is data, not code, so running it is safe.
+2. **A program with no model** runs each script three times, always on a freshly started copy of your application. Only what fails three out of three reaches the report as a bug. Everything else is listed separately, with the reason.
+3. **The report** has, for each bug, the script, what was expected, what happened and a screenshot. It also says which screens the agent visited, which controls it never used, the exact model and the tokens spent.
 
-Que un fallo se repita no dice que haya que arreglarlo: puede ser algo hecho a propósito o una mejora. Eso lo decide quien lee el informe.
+![A page of a real report: a bug with its steps, what was expected, what happened and a screenshot](docs/informe.png)
 
-**Límites, en código:** solo abre direcciones de esta máquina; el navegador no puede sacar nada fuera; hay un tope de acciones y de tiempo, y otro propio para la comprobación; el agente tiene una sola herramienta, y el servicio que la atiende no puede leer nada del disco que no sea suyo.
+The full report it comes from is in [`ejemplo/informe/`](ejemplo/informe/informe.md). **The command output, the agent and the reports are in Spanish** for now.
 
-**Lo que no hace:**
-- Solo vale para lo que se abre en un navegador.
-- Prueba en Chromium, no en Safari.
-- No garantiza encontrar todos los fallos. En las mediciones encontró entre 40 y 44 de 48.
-- No sabe de pantallas a las que el agente nunca llegó. Tampoco cuenta los controles que la página no anuncia como tales, ni sabe cuál se usó solo con el teclado.
+## Install
 
-## Cómo se usa con una aplicación
+You need a computer with Linux, macOS or Windows, and:
 
-Hace falta:
-- **Una copia local con datos inventados,** en la misma máquina. Nunca la aplicación de verdad: el agente borra, rompe y escribe cualquier cosa.
-- **Una dirección que arranque una copia desde cero** y devuelva `{"url":"http://127.0.0.1:…/"}` a un POST. Tiene que seguir en marcha hasta que salga el informe.
-- **Una conversación nueva de Claude Code que no hable del banco** ni de cómo se mide el tester. Claude Code pasa al agente el último mensaje que se escribe en la conversación. No hace falta clave de API.
+1. **Node 22.13 or later**, from [nodejs.org](https://nodejs.org).
+2. **Claude Code 2.1.295 or later**, signed in. An API key is not required: it uses your normal Claude Code login.
 
-Paso a paso:
+   ```bash
+   curl -fsSL https://claude.ai/install.sh | bash      # macOS and Linux
+   irm https://claude.ai/install.ps1 | iex             # Windows, in PowerShell
+   ```
 
-```bash
-npm ci                                                             # la primera vez
-node sistema/pasada.mjs servicio                                   # en segundo plano
-node sistema/pasada.mjs nueva mi-pasada --fabrica http://127.0.0.1:3999/nueva --descripcion "Para qué sirve la aplicación"
-node sistema/pasada.mjs encargo mi-pasada solo                     # el texto exacto para lanzar el agente
-# se lanza un subagente con ese texto y se espera a que termine
-node sistema/pasada.mjs informe mi-pasada --registros <carpeta con el registro de los subagentes>
-```
+   Then run `claude` once and sign in. On Windows you also need [Git for Windows](https://git-scm.com/downloads/win), because the agent works through Git Bash.
+3. **This repository and its Chromium:**
 
-El agente tiene 450 acciones y 60 minutos; se cambian con `--acciones` y `--minutos` al crear la pasada. La comprobación tiene los suyos, 1000 y 30, que se cambian igual en `informe`. Lo que no dé tiempo a comprobar sale como «sin comprobar».
+   ```bash
+   git clone https://github.com/guillem-olalla/tester.git
+   cd tester
+   npm ci
+   npx playwright install chromium
+   ```
 
-La carpeta de registros es `~/.claude/projects/<proyecto>/<sesión>/subagents/`. De ahí salen el modelo exacto y los tokens. Sin ella el informe sale igual y dice que no se han podido leer.
+   On Linux, if Chromium complains about missing libraries: `npx playwright install --with-deps chromium`.
 
-El informe queda en `pasadas/mi-pasada/informe.md` y en `informe.json`, con las capturas al lado. `pasadas/` no entra en git: el informe se entrega a quien lo pidió.
+## Your first run, with the example
 
-## Los cinco papeles, un experimento descartado
-
-La primera idea era repartir el trabajo: un explorador hace el mapa, un programa mide, tres rompedores prueban cada uno su parte, un validador repite cada aviso y un redactor escribe. Encontró menos fallos que el agente solo y gastó más, así que no se usa. Se queda en el repo, sin borrar, con su medición en [`mediciones/`](mediciones/README.md). Se lanza con `nueva … --modo sistema`, y el orden es: `explorador`, `medir`, los tres rompedores a la vez, `validador`, los rompedores con sus «devueltos», `validador` y `redactor`.
-
-## Cómo se mide
-
-El banco son tres aplicaciones inventadas (una web de talleres, una despensa instalable que funciona sin conexión y un cuadrante de turnos con dos roles) con 48 fallos metidos a propósito y 13 trampas, que son cosas que parecen fallos y no lo son. Cada fallo es un parche que se quita solo. Van repartidos en seis variantes de ocho, más una limpia por aplicación.
+`ejemplo/app` is a small made-up application: the shared expenses of a flat. It has a few bugs, and the agent isn't told.
 
 ```bash
-node banco/fabrica.mjs servir > direcciones.json                   # en segundo plano
-node medir/ronda.mjs crear mi-ronda solo direcciones.json
-medir/telon.sh baja                                                # tapa el banco mientras trabajan los agentes
-# … los agentes …
-medir/telon.sh sube
-node medir/ronda.mjs corregir mi-ronda <carpeta con el registro de los subagentes>
-node medir/ronda.mjs tabla mi-ronda
-node medir/tablas.mjs <carpeta con el registro de los subagentes>    # rehace mediciones/tablas.md
+npm run ejemplo
 ```
 
-Si una ronda se corta, `node medir/ronda.mjs reanudar direcciones.json mi-ronda` la deja lista para seguir. Se corrige el mismo día en que se hizo; si no, con el reloj de `medir/reloj.mjs`.
+It has a low limit, 80 actions and 15 minutes. At the end it prints where the report is: `pasadas/<name>/informe.md`, with its screenshots next to it. `pasadas/` is not in git.
 
-El corrector ejecuta cada guion tres veces desde cero. Es un acierto si falla siempre en su variante y pasa siempre al quitar un parche concreto. Se compararon tres cosas con el mismo tope de acciones: pulsar al azar, un agente solo y los cinco papeles.
+## With your application
 
-Los resultados, con todas las rondas y lo que no se ha podido comprobar, están en [`mediciones/`](mediciones/README.md).
+> **It must not point at real data.** The agent deletes, breaks and writes anything it can reach. Give it a database, accounts and keys that you can lose. Copies don't include your `.env` files or your environment variables, but if the address of a real service is written in your code, the application will use it.
 
-## Licencias de lo que usa
+One command, with the folder and the order that starts the application:
 
-Playwright (Apache 2.0) y axe-core (MPL 2.0), sin modificar.
+```bash
+node sistema/probar.mjs --carpeta ../my-app --orden "npm start" --descripcion "What the application is for"
+```
+
+- **Each copy** is started from its own temporary folder on a free port, given in the `PORT` variable. If your application ignores `PORT`, put `{puerto}` in the order: `--orden "npx vite --port {puerto}"`.
+- **Dependencies must already be installed** in the folder. The whole folder is copied each time, `node_modules` included.
+- **What a copy never carries:** files called `.env`, `.env.*` or `*.env`, the `.git` folder, and links that lead outside the folder. The command tells you what it left out.
+- **What the application receives:** `PATH`, language and time zone, and little else. Its home folder is a new, empty one. If your order depends on yours (nvm, corepack), put `HOME` in `--variables`.
+- **Test data is given explicitly:** `--variables test.env` for environment variables, with one `NAME=value` per line, and `--datos folder` for files placed on top of each copy.
+- **Copies are closed** with all their processes as soon as they are no longer used, and also if you press Ctrl+C or something fails. If you interrupt it, what the agent had written down still appears in the report, as not checked. A process that detaches itself on purpose, such as a daemon or a Docker container, is yours to close.
+
+Other options: `--modelo`, `--acciones`, `--minutos`, `--arranque` and `--id`. `node sistema/probar.mjs --ayuda` explains them. The default model is `opus`.
+
+**If starting a copy takes more than one order,** write your own address that starts a copy from scratch and answers a POST with `{"url":"http://127.0.0.1:…/"}`, and use `--fabrica http://127.0.0.1:3999/nueva` instead of `--carpeta` and `--orden`. If the answer also has `"cerrar":"http://127.0.0.1:…"`, that address gets a POST when the copy is no longer used.
+
+**Step by step,** launching the agent yourself from a Claude Code conversation:
+
+```bash
+node sistema/pasada.mjs servicio                                   # in the background
+node sistema/pasada.mjs nueva my-run --fabrica http://127.0.0.1:3999/nueva --descripcion "What the application is for"
+node sistema/pasada.mjs encargo my-run solo                        # the exact text to launch the agent with
+# launch a subagent with that text and wait for it to finish
+node sistema/pasada.mjs informe my-run --registros <folder with the subagents' transcripts>
+```
+
+The transcripts folder is `~/.claude/projects/<project>/<session>/subagents/`: the model and the tokens come from there. This way the agent does see what Claude Code shows it from your conversation, and nothing denies it other tools.
+
+## What it spends
+
+It counts against your Claude plan. If `ANTHROPIC_API_KEY` is in your environment, Claude Code uses that key instead and you pay for it; the command warns you.
+
+The number of actions is what decides it. In the previous version, with 450 actions per application (the default), each run took about 11 minutes and 180,000 to 310,000 new and output tokens, plus 5 to 6 million re-read from the cache.
+
+Before starting, the command says the model and the limits. When it finishes, the tokens. The final check uses no model.
+
+## Limits
+
+**Of what it can do, in code:**
+- The browser only opens addresses of this machine, and nothing can leave it.
+- There is a limit of actions and of time, and another one for the check.
+- The agent starts in an empty folder, without your `CLAUDE.md`, memory, hooks, skills or MCP servers. It can only run its own tool and look at its own screenshots. Anything else is denied without asking. If your organization manages Claude Code settings, those still apply.
+- Your application is not locked in: it runs with your user, like when you start it yourself. That's why it must not point at real data.
+
+**Of what it finds:**
+- **It doesn't find every bug,** and it can't know about screens the agent never reached.
+- A bug that repeats may be something done on purpose. Whoever reads the report decides.
+- Only for what opens in a browser, and it tests in Chromium, not in Safari.
+- "Visto y no repetido" (seen, not repeated) is what the agent saw and couldn't reproduce. Those are places to look, not checked bugs.
+
+## How it has been measured
+
+With three made-up applications, 48 bugs put in on purpose and 13 traps, which look like bugs and aren't. Code decides what counts as found. Three rounds, with 450 actions and 60 minutes per group of eight bugs:
+
+| | Bugs found, of 48 | False alarms |
+|---|---|---|
+| Clicking at random | 6, 8 and 7 | 4, 9 and 2 |
+| **The agent** | **44, 40 and 40** | 3, 2 and 4 |
+
+**These figures are from the previous version.** Since then the agent can wait longer and can write down what it couldn't reproduce, and it's launched in a different way. It hasn't been measured again. The applications and the bugs were also written by the same session that wrote the tool, so the score may be optimistic. All the rounds, the bad ones too, are in [`mediciones/`](mediciones/README.md).
+
+An earlier idea with five agents sharing the work found fewer bugs and spent more. It stays in the repo as a discarded experiment.
+
+## Contributing
+
+Issues and pull requests from a fork are welcome, in English or Spanish.
+
+- `npm test` runs everything. It takes a few minutes. The tests that launch Claude Code use yours against a fake local API: no model, no account, no cost. Without Claude Code they are skipped, and CI runs them on the three systems.
+- [`CONTRIBUIR.md`](CONTRIBUIR.md) (in Spanish) explains what's in each folder and what must not be touched. In short: a new limit needs a test and a line in `test/mutacion.test.mjs`, and the agent isn't tuned with hints from the test applications.
+- The commit trailers and the linked issue that you'll see in the history are only for the maintainer's own branches. A pull request from a fork doesn't need them.
+- **Don't upload anything from a real application:** no reports, screenshots, names or data.
+- Measuring (`banco/`, `medir/`, `referencias/`) only works on Linux.
+
+## License
+
+[MIT](LICENSE). It uses Playwright (Apache 2.0) and axe-core (MPL 2.0), unmodified. Claude Code is installed separately and has its own terms.
