@@ -41,7 +41,10 @@ medir/telon.sh baja                                                # tapa el ban
 medir/telon.sh sube
 node medir/ronda.mjs corregir mi-ronda <carpeta con el registro de los subagentes>
 node medir/ronda.mjs tabla mi-ronda
+node medir/tablas.mjs <carpeta con el registro de los subagentes>    # rehace mediciones/tablas.md
 ```
+
+Si una ronda se corta, `node medir/ronda.mjs reanudar direcciones.json mi-ronda` la deja lista para seguir. Se corrige el mismo día en que se hizo; si no, con el reloj de `medir/reloj.mjs`.
 
 El corrector ejecuta cada guion tres veces desde cero. Es un acierto si falla siempre en su variante y pasa siempre al quitar un parche concreto. Las referencias son pulsar al azar y el mismo modelo sin el sistema, con el mismo tope de acciones.
 

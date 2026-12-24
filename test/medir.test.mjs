@@ -1,11 +1,13 @@
 // Lo que decide si una medición vale: el auditor de los agentes y las cuentas de la tabla.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { auditarAgente, minutosActivos, ordenPermitida } from '../medir/auditar.mjs';
 import { cifras, reanudarPasada, wilson } from '../medir/ronda.mjs';
+import { conConfirmados } from '../medir/tablas.mjs';
 import { encargo } from '../sistema/pasada.mjs';
 
 const T = fileURLToPath(new URL('../sistema/t.mjs', import.meta.url)), vale = (o) => ordenPermitida(o, 'p-1a2b', 'rompedor-1');
@@ -54,4 +56,21 @@ test('una pasada cortada sigue con su cuenta y sin que la pausa le gaste minutos
     reanudarPasada(d, 'http://127.0.0.1:3/nueva', 1000 + 145 * M);
     const e = lee('estado.json'); assert.equal(e.inicio, 1000 + 140 * M, 'lleva cinco minutos gastados, no 145'); assert.deepEqual([e.gastadas.solo, e.hallazgos.length, e.pausas[0].minutos], [300, 1, 140]);
   } finally { rmSync(d, { recursive: true }); }
+});
+
+test('una pasada del tester sin informe cuenta cero, y al lado se enseña lo ya validado', () => {
+  const v = (informado) => ({ variante: 'x-1', encontrados: [], trampas: [], perdidos: [{ id: 'X1', categoria: 'datos', gravedad: 'grave', donde: 'x' }, { id: 'X2', categoria: 'datos', gravedad: 'leve', donde: 'x' }],
+    avisos: [{ id: 'H01', informado, que: 'acierto', ficha: 'X1', perdido: 'el redactor no lo contó' }, { id: 'H02', informado: false, que: 'acierto', ficha: 'X2', perdido: 'se quedó sin validar' }, { id: 'H03', informado: false, que: 'trampa', ficha: 'T9', gravedad: 'media', perdido: 'el redactor no lo contó' }] });
+  const antes = { modo: 'sistema', variantes: { 'x-1': v(false) } }, r = conConfirmados(antes).variantes['x-1'];
+  assert.deepEqual(r.encontrados.map((x) => x.id), ['X1']); assert.deepEqual(r.perdidos.map((x) => x.id), ['X2'], 'lo que no se validó no cuenta'); assert.deepEqual(r.trampas.map((x) => x.id), ['T9']);
+  assert.equal(antes.variantes['x-1'].encontrados.length, 0, 'no toca lo guardado');
+  assert.deepEqual(conConfirmados({ modo: 'sistema', variantes: { 'x-1': v(true) } }).variantes['x-1'].encontrados, [], 'con informe, manda el informe');
+  assert.deepEqual(conConfirmados({ modo: 'solo', variantes: { 'x-1': v(false) } }).variantes['x-1'].encontrados, [], 'a las referencias no se les aplica');
+});
+
+test('el reloj de quien corrige se mueve en Node y en el navegador, y sin pedirlo no toca nada', () => {
+  const dia = (horas) => { const r = spawnSync(process.execPath, ['--import', './medir/reloj.mjs', '--input-type=module', '-e', `import { chromium } from 'playwright';
+    const n = await chromium.launch(), p = await (await n.newContext()).newPage(); await p.goto('data:text/html,x');
+    console.log(JSON.stringify([Date.now(), +new Date(), await p.evaluate(() => Date.now()), await p.evaluate(() => +new Date()), +new Date('2026-01-02')])); await n.close();`], { cwd: fileURLToPath(new URL('../', import.meta.url)), env: { ...process.env, RELOJ_HORAS: horas }, encoding: 'utf8' }); return JSON.parse(r.stdout); };
+  for (const [h, ms] of [['-24', -86400000], ['', 0]]) { const [a, b, c, d, fija] = dia(h); for (const x of [a, b, c, d]) assert.ok(Math.abs(x - Date.now() - ms) < 60000, `${h}: ${x - Date.now()}`); assert.equal(fija, Date.parse('2026-01-02'), 'una fecha escrita no se mueve'); }
 });

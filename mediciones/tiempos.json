@@ -1,0 +1,176 @@
+{
+ "tester-1": {
+  "p-5dcaf2": {
+   "redactor": { "minutos": 0.7, "nuevos": 43459, "salida": 5041, "releidos": 279530
+   },
+   "rompedor-3": { "minutos": 3.5, "nuevos": 63083, "salida": 13793, "releidos": 1251721
+   },
+   "rompedor-1": { "minutos": 2.5, "nuevos": 60645, "salida": 10707, "releidos": 1459982
+   },
+   "validador": { "minutos": 2.9, "nuevos": 62360, "salida": 6981, "releidos": 485254
+   },
+   "rompedor-2": { "minutos": 3.6, "nuevos": 60575, "salida": 11806, "releidos": 1359684
+   },
+   "explorador": { "minutos": 2.2, "nuevos": 59188, "salida": 11682, "releidos": 1559534
+   },
+   "medidor": { "minutos": 0.2, "nuevos": 0, "salida": 0, "releidos": 0
+   }
+  },
+  "p-207077": {
+   "rompedor-3": { "minutos": 2.2, "nuevos": 59119, "salida": 9306, "releidos": 1151908
+   },
+   "validador": { "minutos": 2.2, "nuevos": 52905, "salida": 5108, "releidos": 474816
+   },
+   "explorador": { "minutos": 2.8, "nuevos": 60329, "salida": 11640, "releidos": 1200272
+   },
+   "redactor": { "minutos": 0.5, "nuevos": 39854, "salida": 3526, "releidos": 277473
+   },
+   "rompedor-1": { "minutos": 3, "nuevos": 66188, "salida": 10838, "releidos": 1585680
+   },
+   "rompedor-2": { "minutos": 2.6, "nuevos": 57751, "salida": 8676, "releidos": 1243060
+   },
+   "medidor": { "minutos": 0.1, "nuevos": 0, "salida": 0, "releidos": 0
+   }
+  },
+  "p-31afc1": {
+   "rompedor-2": { "minutos": 3.5, "nuevos": 63808, "salida": 11456, "releidos": 1409298
+   },
+   "rompedor-3": { "minutos": 2.1, "nuevos": 59395, "salida": 7591, "releidos": 1360673
+   },
+   "rompedor-1": { "minutos": 4, "nuevos": 71253, "salida": 15323, "releidos": 1872664
+   },
+   "validador": { "minutos": 3.5, "nuevos": 56236, "salida": 6049, "releidos": 587358
+   },
+   "explorador": { "minutos": 3.9, "nuevos": 63288, "salida": 14232, "releidos": 1372279
+   },
+   "medidor": { "minutos": 0.7, "nuevos": 0, "salida": 0, "releidos": 0
+   }
+  },
+  "p-d08dee": {
+   "rompedor-2": { "minutos": 3.4, "nuevos": 67663, "salida": 14604, "releidos": 1418788
+   },
+   "redactor": { "minutos": 0.5, "nuevos": 40405, "salida": 3446, "releidos": 278095
+   },
+   "rompedor-3": { "minutos": 2.2, "nuevos": 60440, "salida": 9265, "releidos": 1074214
+   },
+   "validador": { "minutos": 2.5, "nuevos": 58816, "salida": 6453, "releidos": 791950
+   },
+   "explorador": { "minutos": 3.3, "nuevos": 73816, "salida": 21957, "releidos": 1603389
+   },
+   "rompedor-1": { "minutos": 3, "nuevos": 71407, "salida": 13902, "releidos": 1546423
+   },
+   "medidor": { "minutos": 0.1, "nuevos": 0, "salida": 0, "releidos": 0
+   }
+  },
+  "p-61a854": {
+   "rompedor-3": { "minutos": 2.6, "nuevos": 57572, "salida": 10340, "releidos": 1415235
+   },
+   "explorador": { "minutos": 2.5, "nuevos": 74749, "salida": 13024, "releidos": 1815785
+   },
+   "rompedor-1": { "minutos": 2.9, "nuevos": 60688, "salida": 11594, "releidos": 1447466
+   },
+   "rompedor-2": { "minutos": 3.3, "nuevos": 59419, "salida": 10261, "releidos": 1334166
+   },
+   "validador": { "minutos": 2, "nuevos": 52031, "salida": 4297, "releidos": 381472
+   },
+   "redactor": { "minutos": 0.5, "nuevos": 40660, "salida": 3922, "releidos": 277873
+   },
+   "medidor": { "minutos": 0.2, "nuevos": 0, "salida": 0, "releidos": 0
+   }
+  },
+  "p-baa9ca": {
+   "rompedor-1": { "minutos": 4.2, "nuevos": 74375, "salida": 14571, "releidos": 1972379
+   },
+   "validador": { "minutos": 1.8, "nuevos": 51202, "salida": 4274, "releidos": 382651
+   },
+   "rompedor-3": { "minutos": 2.9, "nuevos": 60427, "salida": 13063, "releidos": 1252912
+   },
+   "explorador": { "minutos": 2.2, "nuevos": 59791, "salida": 11576, "releidos": 1196011
+   },
+   "rompedor-2": { "minutos": 4.2, "nuevos": 61306, "salida": 11488, "releidos": 1644188
+   },
+   "redactor": { "minutos": 0.5, "nuevos": 40204, "salida": 3755, "releidos": 277559
+   },
+   "medidor": { "minutos": 0.3, "nuevos": 0, "salida": 0, "releidos": 0
+   }
+  }
+ },
+ "solo-2": {
+  "p-e1ef80": {
+   "solo": { "minutos": 11.4, "nuevos": 296646, "salida": 34238, "releidos": 6222257
+   }
+  },
+  "p-79312a": {
+   "solo": { "minutos": 11, "nuevos": 306446, "salida": 35189, "releidos": 4957684
+   }
+  },
+  "p-b10b3b": {
+   "solo": { "minutos": 10.9, "nuevos": 295553, "salida": 36399, "releidos": 5441622
+   }
+  },
+  "p-0c9ca8": {
+   "solo": { "minutos": 9, "nuevos": 124521, "salida": 34503, "releidos": 5792643
+   }
+  },
+  "p-ee3b2b": {
+   "solo": { "minutos": 11.4, "nuevos": 310080, "salida": 39371, "releidos": 6759410
+   }
+  },
+  "p-ac6fda": {
+   "solo": { "minutos": 10.4, "nuevos": 306380, "salida": 36044, "releidos": 6045707
+   }
+  }
+ },
+ "solo-1": {
+  "p-e786d6": {
+   "solo": { "minutos": 12.1, "nuevos": 292934, "salida": 35921, "releidos": 6262748
+   }
+  },
+  "p-d690b7": {
+   "solo": { "minutos": 10.4, "nuevos": 299123, "salida": 39120, "releidos": 5251754
+   }
+  },
+  "p-027d0b": {
+   "solo": { "minutos": 9.5, "nuevos": 130100, "salida": 37987, "releidos": 6528999
+   }
+  },
+  "p-328ade": {
+   "solo": { "minutos": 9.7, "nuevos": 119241, "salida": 33103, "releidos": 4421869
+   }
+  },
+  "p-b99f91": {
+   "solo": { "minutos": 12.1, "nuevos": 288240, "salida": 40397, "releidos": 6255591
+   }
+  },
+  "p-2b7e2c": {
+   "solo": { "minutos": 12.6, "nuevos": 278196, "salida": 38412, "releidos": 5203201
+   }
+  }
+ },
+ "solo-3": {
+  "p-23a383": {
+   "solo": { "minutos": 10.1, "nuevos": 211919, "salida": 35209, "releidos": 4933474
+   }
+  },
+  "p-dcee00": {
+   "solo": { "minutos": 9, "nuevos": 122914, "salida": 34813, "releidos": 4263839
+   }
+  },
+  "p-1c65a4": {
+   "solo": { "minutos": 11.2, "nuevos": 125328, "salida": 38833, "releidos": 5530963
+   }
+  },
+  "p-9093f4": {
+   "solo": { "minutos": 10.8, "nuevos": 127271, "salida": 40748, "releidos": 6505819
+   }
+  },
+  "p-2d0b7c": {
+   "solo": { "minutos": 12, "nuevos": 152011, "salida": 35958, "releidos": 6543710
+   }
+  },
+  "p-1ed2da": {
+   "solo": { "minutos": 13.2, "nuevos": 126249, "salida": 37869, "releidos": 4173810
+   }
+  }
+ }
+}
