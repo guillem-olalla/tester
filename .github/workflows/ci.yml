@@ -42,6 +42,17 @@ jobs:
       - run: node --version && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
       - run: npm install -g --no-audit --no-fund @anthropic-ai/claude-code@2.1.358 && claude --version
       - run: npm test
+        if: runner.os != 'Windows'
+      # Temporal: en Windows algo se cuelga. Cada archivo por separado y con tope, para ver cuál es.
+      - if: runner.os == 'Windows'
+        run: |
+          mal=""
+          for f in test/*.test.mjs; do
+            echo "== $f $(date +%T)"; tope=200; [ "$f" = test/mutacion.test.mjs ] && tope=900
+            timeout -k 5 $tope node --test --test-reporter=spec "$f" || { mal="$mal $f"
+              powershell -NoProfile -Command 'Get-CimInstance Win32_Process | Where-Object { $_.Name -match "node|chrom|headless|claude|cmd|bash" } | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.CommandLine)" }' | cut -c1-220 | head -40; }
+          done
+          echo "mal:$mal"; [ -z "$mal" ]
 
   banco:
     runs-on: ubuntu-24.04
