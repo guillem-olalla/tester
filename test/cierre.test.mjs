@@ -42,8 +42,14 @@ test('entra lo que falla tres de tres; lo que falla a ratos, pasa o se retiró s
   assert.match(i.fuera[0].motivo, /falla a ratos: [12] de 3/); assert.match(i.fuera[1].motivo, /no se reproduce: pasa 3 de 3/); assert.match(i.fuera[2].motivo, /retiró el agente: me equivoqué/);
   assert.equal(i.fallos[1].pruebas.length, 3); assert.ok(readFileSync(`${p.dir}/${i.fallos[1].captura}`).length > 1000); assert.deepEqual(i.fallos[1].dudas, []); assert.match(i.fallos[0].dudas[0], /antes de su última comprobación/);
   assert.equal(readFileSync(`${p.dir}/estado.json`, 'utf8'), antes, 'no toca la cuenta del agente'); assert.deepEqual([i.agente.acciones, i.cierre.acciones], [12, 21], 'seis, tres, seis y seis: las tres veces de cada uno');
-  const t = p.md(); for (const x of ['H03 · media · datos · Aviso H03', 'Se esperaba:** pone 1', 'pone 3 y un &amp;amp; &lt;b>', '"pasos"', 'capturas/cierre-H03.png', 'falla a ratos', 'me equivoqué', 'el correo sale en la dirección', 'a propósito', 'lo decide Guillem', 'no en Safari', 'no se ha podido leer: no se ha dado la carpeta', '12 de 450', NO_PUEDE_SABER]) assert.ok(t.includes(x), `al informe le falta «${x}»`);
+  const t = p.md(); for (const x of ['H03 · media · datos · Aviso H03', 'Se esperaba:** pone 1', 'pone 3 y un &amp;amp; &lt;b>', '"pasos"', 'capturas/cierre-H03.png', 'falla a ratos', 'me equivoqué', 'el correo sale en la dirección', 'a propósito', 'lo decide quien lee el informe', 'no en Safari', 'no se ha podido leer: no se ha dado la carpeta', '12 de 450', NO_PUEDE_SABER]) assert.ok(t.includes(x), `al informe le falta «${x}»`);
   assert.deepEqual(JSON.parse(readFileSync(`${p.dir}/informe.json`, 'utf8')), JSON.parse(JSON.stringify(i)));
+});
+
+test('lo visto y no repetido sale en su apartado y no cuenta como fallo; sin nada visto, no hay apartado', async () => {
+  const p = pasada('p-vistos', [aviso('H01', NUNCA)]), e = JSON.parse(readFileSync(`${p.dir}/estado.json`)); e.vistos = [{ id: 'V01', agente: 'solo', titulo: 'Un parpadeo', ocurrido: 'se quedó en blanco', captura: 'capturas/V01.png' }]; writeFileSync(`${p.dir}/estado.json`, JSON.stringify(e));
+  const i = await cerrarPasada(p), [antes, despues] = p.md().split('## Visto y no repetido'); assert.deepEqual(i.fallos, []); assert.match(antes, /\*\*0 fallos\*\*.*Vistos y no repetidos, sin comprobar: 1\./); assert.doesNotMatch(antes, /parpadeo/); assert.match(despues, /no son fallos[^]*V01 · Un parpadeo[^]*se quedó en blanco[^]*capturas\/V01\.png/);
+  const q = pasada('p-sin-vistos', []); await cerrarPasada(q); assert.doesNotMatch(q.md(), /no repetido/i);
 });
 
 test('el cierre tiene su propio tope de acciones, y lo que queda sale sin comprobar', async () => {

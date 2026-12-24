@@ -4,12 +4,15 @@
 import { fileURLToPath } from 'node:url';
 import { realpathSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { barras, SISTEMA } from './enlace.mjs';
 
-const RAIZ = fileURLToPath(new URL('..', import.meta.url));
-export const SISTEMA = `${RAIZ}sistema/`;
-const NAVEGADORES = process.env.PLAYWRIGHT_BROWSERS_PATH ?? `${homedir()}/.cache/ms-playwright`;
-// Lo que Playwright mira al cargar para saber en qué sistema está. No hay nada del banco ahí.
-const DEL_SISTEMA = ['/proc/sys/fs/binfmt_misc/WSLInterop', '/proc/version', '/proc/self/cgroup', '/etc/os-release', '/usr/lib/os-release', '/etc/lsb-release', '/.dockerenv', '/run/.containerenv', '/run/WSL', '/dev/shm'];
+const RAIZ = barras(fileURLToPath(new URL('..', import.meta.url)));
+export { SISTEMA };
+// Donde guarda Playwright los navegadores en cada sistema, si nadie le dice otra cosa.
+const DE_FABRICA = { win32: `${process.env.LOCALAPPDATA ?? `${homedir()}/AppData/Local`}/ms-playwright`, darwin: `${homedir()}/Library/Caches/ms-playwright` };
+const NAVEGADORES = barras(process.env.PLAYWRIGHT_BROWSERS_PATH ?? DE_FABRICA[process.platform] ?? `${homedir()}/.cache/ms-playwright`);
+// Lo que Playwright mira al cargar para saber en qué Linux está. No hay nada del banco ahí.
+const DEL_SISTEMA = process.platform !== 'linux' ? [] : ['/proc/sys/fs/binfmt_misc/WSLInterop', '/proc/version', '/proc/self/cgroup', '/etc/os-release', '/usr/lib/os-release', '/etc/lsb-release', '/.dockerenv', '/run/.containerenv', '/run/WSL', '/dev/shm'];
 
 export function permisos(pasadas) {
   const leer = [SISTEMA, `${RAIZ}node_modules/`, `${RAIZ}package.json`, NAVEGADORES, pasadas, ...DEL_SISTEMA];

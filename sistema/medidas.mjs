@@ -12,13 +12,13 @@ const mediana = (l) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)];
 export async function medirMapa(p, agente) {
   const pantallas = p.estado.mapa?.pantallas ?? [], vistas = new Set(), lineas = [];
   const anotar = (h) => { const id = `H${String(p.estado.hallazgos.length + 1).padStart(2, '0')}`; p.estado.hallazgos.push({ id, agente, estado: 'nuevo', ronda: 1, historia: [], ...h }); lineas.push(`${id}: ${h.titulo}`); };
-  let s, camino = [];                                         // la sesión abierta y cómo se llegó a donde está
+  let s, copia, camino = [];                                         // la sesión abierta y cómo se llegó a donde está
   const una = async (x) => {
     let apuntar;
     const hacer = async (a) => { const r = await s.hacer(a); await apuntar(a, s, r); return r; };
     const recorrer = async (pasos) => { for (const a of pasos) if (a.a) await hacer(a); else await s.comprobar(a); };
     const desdeCero = async () => {
-      await s?.cerrar(); s = await new Sesion({ navegador: p.navegador, url: await p.copia(), tope: p.topeDe(agente) }).abrir();
+      await s?.cerrar(); await copia?.soltar(); copia = await p.copia(); s = await new Sesion({ navegador: p.navegador, url: copia.url, tope: p.topeDe(agente) }).abrir();
       apuntar = p.registrar(agente, `${agente}/${x.nombre}`); await hacer({ a: 'ir', url: s.base }); await recorrer(x.como_llegar);
     };
     try {
@@ -54,6 +54,6 @@ export async function medirMapa(p, agente) {
       }
     } catch (e) { if (e instanceof Limite) throw e; camino = []; lineas.push(`${x.nombre}: no se ha podido medir entera: ${e.message}`); }
   };
-  try { for (const x of pantallas) await una(x); } catch (e) { if (!(e instanceof Limite)) throw e; lineas.push(`LÍMITE: ${e.message}`); } finally { await s?.cerrar(); }
+  try { for (const x of pantallas) await una(x); } catch (e) { if (!(e instanceof Limite)) throw e; lineas.push(`LÍMITE: ${e.message}`); } finally { await s?.cerrar(); await copia?.soltar(); }
   return `${pantallas.length} pantallas medidas\n${lineas.join('\n') || 'nada fuera de su sitio'}`;
 }

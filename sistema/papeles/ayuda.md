@@ -14,11 +14,11 @@
 - `{"a":"pestana","n":"nueva","url":"/"}` abre otra con la misma sesión; `{"a":"pestana","n":1}` vuelve a la primera
 - `{"a":"red","modo":"cortada"}`, `lenta` (con `ms`), `error` o `normal`; con `"ruta":"/api/x"` solo afecta a esas direcciones
 - `{"a":"pantalla","ancho":375,"alto":667}` · `{"a":"olvidar_sesion"}` borra las cookies, como si la sesión caducara
-- `{"a":"esperar","ms":1000}` · `{"a":"desplazar","hasta":"abajo"}` · `{"a":"dialogo","respuesta":"cancelar"}` para el siguiente aviso del navegador
+- `{"a":"esperar","ms":1000}`, hasta 60000 (60 segundos): si pides más, no se hace y te lo dice · `{"a":"desplazar","hasta":"abajo"}` · `{"a":"dialogo","respuesta":"cancelar"}` para el siguiente aviso del navegador
 - `{"a":"a_la_vez","acciones":[{"a":"pulsar","en":…,"pestana":1},{"a":"pulsar","en":…,"pestana":2}]}`
 - Solo en `actuar`, y no gastan: `{"a":"copia_nueva"}` (la aplicación desde cero, gasta 1 al abrirse) y `{"a":"captura"}` (te dice el archivo; míralo con Read)
 
-**Comprobaciones (`c`)**, no gastan y esperan hasta 2,5 s (`"plazo"` para más):
+**Comprobaciones (`c`)**, no gastan y esperan hasta 2,5 s (`"plazo"` para más, hasta 60000 ms: si pides más, no se hace y te lo dice):
 `{"c":"texto","hay":…}` o `"no_hay"`, con `"en"` para un sitio concreto · `visible` · `no_visible` · `cuantos` (`en`, y `son`, `min` o `max`) · `valor` (`en`, `es`) · `activo` (`en`, `es`) · `marcado` · `url` (`contiene` o `no_contiene`) · `foco` (`en`) · `alcanzable` (`en`: se ve y se puede tocar) · `sin_errores` · `sin_desborde` · `axe` (`regla`) · `tarda_menos` (`ms`, la última acción)
 
 # Guiones
@@ -28,3 +28,7 @@ Un fallo solo cuenta si un guion lo demuestra: `{"pasos":[…acciones y comproba
 - `anotar`: `{"titulo":…,"categoria":…,"gravedad":…,"esperado":…,"ocurrido":…,"guion":{…}}`. Lo ejecuta una vez y lo guarda.
   - Categorías: acciones, datos, estado, concurrencia, red, bloqueos, movil, accesibilidad, rendimiento.
   - Gravedad: `grave` (se pierden datos, engaña con algo importante o no deja hacer algo principal), `media` (molesta o confunde, y hay otra forma), `leve` (detalle).
+
+# Lo que has visto y no sabes repetir
+
+`visto`: `{"titulo":…,"ocurrido":…,"captura":…}`, sin guion. Es para algo raro que ha pasado de verdad y que has intentado repetir sin conseguirlo; si lo puedes repetir, usa `anotar`. `captura` es el archivo que te dio la acción `captura`; si no la pones, se hace una de lo que haya ahora en la pantalla. No gasta. Sale en el informe en un apartado propio, nunca como fallo comprobado.

@@ -2,11 +2,13 @@
   "name": "tester",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Un agente que usa una aplicación como un usuario, intenta romperla e informa",
   "engines": { "node": ">=22.13" },
   "scripts": {
-    "test": "node --test --test-concurrency=2 test/*.test.mjs"
+    "test": "node --test --test-concurrency=2 \"test/*.test.mjs\"",
+    "ejemplo": "node sistema/probar.mjs --carpeta ejemplo/app --orden \"npm start\" --acciones 80 --minutos 15"
   },
   "dependencies": {
     "axe-core": "4.14.1",

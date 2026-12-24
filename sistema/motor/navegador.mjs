@@ -9,6 +9,7 @@ import { localizar, SelectorMalo } from './selector.mjs';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const ESPERA_CONTROL = 2500, ASENTAR_MAX = 6000, CALMA = 150, SIN_RESPUESTA = 8000, PLAZO = 2500;
+export const ESPERA_MAX = 60000;                             // lo más que se puede pedir en «esperar» y en «plazo»
 
 export class Imposible extends Error {}                       // la acción no se ha podido hacer
 
@@ -36,6 +37,13 @@ export const hoyMas = (dias = 0) => {
 export const rellenar = (t) => String(t)
   .replace(/\{\{hoy(?:([+-])(\d+))?\}\}/g, (_, s, n) => hoyMas(n ? Number(s + n) : 0))
   .replace(/\{\{(.)\*(\d{1,5})\}\}/gu, (_, l, n) => l.repeat(Math.min(Number(n), 20000)));
+
+// Si un paso pide esperar más de lo que se admite, el motivo; si no, null. No se recorta: quien lo pide creería que ha
+// esperado todo ese rato.
+export function esperaDeMas({ a, ms, plazo } = {}) {
+  for (const [que, v] of [['esperar', a === 'esperar' ? ms : undefined], ['plazo', plazo]]) if (v !== undefined && !(Number.isFinite(v) && v >= 0 && v <= ESPERA_MAX)) return `«${que}» admite hasta ${ESPERA_MAX} ms (${ESPERA_MAX / 1000} segundos) y has pedido ${JSON.stringify(v)}: no se ha hecho. Para esperar más, pon varios seguidos`;
+  return null;
+}
 
 export class Sesion {
   constructor({ navegador, url, tope, ancho = 1280, alto = 800 }) {
@@ -120,6 +128,7 @@ export class Sesion {
     const { a } = accion;
     const obra = ACCIONES[a];
     if (!obra) throw new SelectorMalo(`no existe la acción «${a}»`);
+    const demas = esperaDeMas(accion); if (demas) throw new SelectorMalo(demas);
     this.tope.gastar(a === 'a_la_vez' ? (accion.acciones ?? []).length || 1 : 1);
     if (accion.pestana && a !== 'pestana') this.#irAPestana(accion.pestana);
     const desde = Date.now();
@@ -173,7 +182,7 @@ export class Sesion {
       },
       async pantalla({ ancho, alto = 800 }, p) { await p.setViewportSize({ width: ancho, height: alto }); },
       async olvidar_sesion() { await this.contexto.clearCookies(); },
-      async esperar({ ms = 1000 }) { await new Promise((ok) => setTimeout(ok, Math.min(ms, 15000))); },
+      async esperar({ ms = 1000 }) { await new Promise((ok) => setTimeout(ok, ms)); },
       async dialogo({ respuesta }) { this.siguienteDialogo = respuesta; },
       async desplazar({ hasta = 'abajo' }, p) { await p.evaluate((h) => window.scrollTo(0, h === 'arriba' ? 0 : document.documentElement.scrollHeight), hasta); },
       async a_la_vez({ acciones = [] }) {
@@ -197,7 +206,8 @@ export class Sesion {
   async comprobar(c) {
     const prueba = COMPROBACIONES[c.c];
     if (!prueba) throw new SelectorMalo(`no existe la comprobación «${c.c}»`);
-    const plazo = Math.min(c.plazo ?? PLAZO, 15000), hasta = Date.now() + plazo;
+    const demas = esperaDeMas(c); if (demas) throw new SelectorMalo(demas);
+    const plazo = c.plazo ?? PLAZO, hasta = Date.now() + plazo;
     const niega = c.c === 'no_visible' || (c.c === 'texto' && c.no_hay !== undefined);
     if (niega || c.c === 'cuantos') await new Promise((ok) => setTimeout(ok, 350));
     let motivo;

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Lo que usa quien dirige una pasada (Guillem o la sesión que él lanza). Los agentes no lo usan.
+// El camino manual: lo que usa quien dirige una pasada paso a paso. Para hacerlo todo con una orden está probar.mjs. Los
+// agentes no lo usan.
 //   node sistema/pasada.mjs servicio                       arranca el servicio con sus permisos (déjalo en segundo plano)
 //   node sistema/pasada.mjs nueva <id> --fabrica <url> --descripcion <texto> [--acciones 450] [--minutos 60] [--modo solo|sistema]
 //   node sistema/pasada.mjs encargo <id> <agente>          el texto exacto con el que se lanza cada subagente
@@ -13,10 +14,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { cerrarPasada, TOPE } from './cierre.mjs';
+import { HERRAMIENTA, PASADAS, socketDe } from './enlace.mjs';
 import { exigirLocal } from './motor/limites.mjs';
 import { permisos, SISTEMA } from './permisos.mjs';
 
-export const PASADAS = process.env.TESTER_PASADAS ?? fileURLToPath(new URL('../pasadas/', import.meta.url));
+export { PASADAS };
 export const PARTES = { 'rompedor-1': 'funciones', 'rompedor-2': 'estado', 'rompedor-3': 'pantalla' };
 // Cómo se reparte el tope entre papeles. Lo que sobra de uno queda para el validador, que no tiene parte propia: comprueba cada aviso tres veces.
 const REPARTO = { explorador: 0.12, medidor: 0.11, 'rompedor-1': 0.2, 'rompedor-2': 0.2, 'rompedor-3': 0.1 };
@@ -32,18 +34,23 @@ export function configurar({ id, fabrica, descripcion, acciones = 450, minutos =
   return conf;
 }
 
-export const encargo = (id, agente) => `Eres un agente del tester. Trabajas solo con este comando, por Bash: node ${SISTEMA}t.mjs <orden> ${id} ${agente}, con el JSON por la entrada (<<'FIN' … FIN), un comando por llamada y sin tuberías ni nada más. Empieza por la orden «papel» y haz lo que dice. No leas archivos, no busques el código y no uses ninguna otra herramienta (solo Read para ver tus propias capturas): si lo haces, la pasada se anula.`;
+export const encargo = (id, agente) => `Eres un agente del tester. Trabajas solo con este comando, por Bash: node ${HERRAMIENTA} <orden> ${id} ${agente}, con el JSON por la entrada (<<'FIN' … FIN), un comando por llamada y sin tuberías ni nada más. Empieza por la orden «papel» y haz lo que dice. No leas archivos, no busques el código y no uses ninguna otra herramienta (solo Read para ver tus propias capturas): si lo haces, la pasada se anula.`;
 
-export const pedir = (orden, pasada, agente, datos = {}) => new Promise((ok, mal) => {
-  const p = http.request({ socketPath: process.env.TESTER_SOCKET ?? `${PASADAS}tester.sock`, method: 'POST' }, (r) => { let t = ''; r.setEncoding('utf8'); r.on('data', (x) => { t += x; }); r.on('end', () => ok(t)); });
+export const pedir = (orden, pasada, agente, datos = {}, socket = process.env.TESTER_SOCKET ?? socketDe()) => new Promise((ok, mal) => {
+  const p = http.request({ socketPath: socket, method: 'POST' }, (r) => { let t = ''; r.setEncoding('utf8'); r.on('data', (x) => { t += x; }); r.on('end', () => ok(t)); });
   p.on('error', mal); p.end(JSON.stringify({ orden, pasada, agente, datos }));
 });
+
+// El servicio, con sus permisos. Lo temporal va dentro de las pasadas, que es lo único donde puede escribir.
+export function arrancarServicio(socket, opciones) {
+  mkdirSync(`${PASADAS}tmp`, { recursive: true }); const tmp = `${PASADAS}tmp`;
+  return spawn(process.execPath, [...permisos(PASADAS), `${SISTEMA}servicio.mjs`, PASADAS, socket], { ...opciones, env: { ...process.env, TMPDIR: tmp, TEMP: tmp, TMP: tmp } });
+}
 
 async function main([que, id, ...resto]) {
   const op = Object.fromEntries(resto.flatMap((x, i) => (x.startsWith('--') ? [[x.slice(2), resto[i + 1]]] : [])));
   if (que === 'servicio') {
-    mkdirSync(`${PASADAS}tmp`, { recursive: true });
-    const h = spawn(process.execPath, [...permisos(PASADAS), `${SISTEMA}servicio.mjs`, PASADAS], { stdio: 'inherit', env: { ...process.env, TMPDIR: `${PASADAS}tmp` } });
+    const h = arrancarServicio(process.env.TESTER_SOCKET ?? socketDe(), { stdio: 'inherit' });
     for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => h.kill(s));
     return new Promise((ok) => h.on('exit', ok));
   }

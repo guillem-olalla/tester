@@ -1,0 +1,8 @@
+{
+  "name": "cuentas-de-piso",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cuentas de un piso compartido por tres personas: se apuntan los gastos, se borran y la aplicación calcula cuánto debe cada una",
+  "scripts": { "start": "node servidor.mjs" }
+}

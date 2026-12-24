@@ -87,6 +87,25 @@ test('no mira la seguridad: lo apunta aparte y no cuenta como fallo', async () =
   const e = JSON.parse(readFileSync(`${dir}p-seguro/estado.json`)); assert.equal(e.seguridad.length, 1); assert.equal(e.hallazgos.length, 0);
 });
 
+test('lo visto y no repetido va aparte, con su captura, y nunca como aviso', async () => {
+  const pedir = nueva('p-visto', { modo: 'solo' }), visto = { titulo: 'Un parpadeo', ocurrido: 'Se quedó en blanco' }, lee = () => JSON.parse(readFileSync(`${dir}p-visto/estado.json`));
+  await assert.rejects(pedir('visto', 'solo', visto), /ninguna pantalla abierta/); await assert.rejects(pedir('visto', 'solo', { titulo: 'x' }), /falta «ocurrido»/);
+  const foto = /captura en (.*\.png)/.exec(await pedir('actuar', 'solo', { acciones: [sumar, { a: 'captura' }] }))[1], van = lee().gastadas.solo;
+  assert.match(await pedir('visto', 'solo', { ...visto, captura: foto }), /V01 apuntado/); assert.match(await pedir('visto', 'solo', visto), /V02 apuntado/);
+  for (const captura of ['../estado.json', '/etc/passwd', 'no-esta.png', 'config.json']) await assert.rejects(pedir('visto', 'solo', { ...visto, captura }), /«captura» es el archivo/, captura);
+  const e = lee(); assert.equal(e.hallazgos.length, 0); assert.equal(e.gastadas.solo, van, 'no gasta'); for (const v of e.vistos) assert.ok(readFileSync(`${dir}p-visto/${v.captura}`).length > 500, v.captura);
+  assert.match(await pedir('ayuda', 'solo'), /`visto`[^]*nunca como fallo comprobado/); await assert.rejects(pedir('visto', 'validador', visto), /no puede pedir/);
+});
+
+test('si la fábrica sabe cerrar una copia, se le avisa en cuanto deja de usarse', async () => {
+  const cerradas = []; let n = 0; const f = await pagina('<h1>x</h1>', { '/nueva': (_, res) => res.end(JSON.stringify({ url: f.url, cerrar: `${f.url}cerrar?${++n}` })), '/cerrar': (pet, res) => { cerradas.push(pet.url.split('?')[1]); res.end(); } });
+  const pedir = nueva('p-suelta', { modo: 'solo', fabrica: `${f.url}nueva` });
+  try {
+    await pedir('actuar', 'solo', { acciones: [{ a: 'recargar' }] }); assert.deepEqual(cerradas, []); await pedir('probar', 'solo', { guion: { pasos: [{ c: 'texto', hay: 'x' }] }, veces: 2 }); assert.deepEqual(cerradas, ['2', '3']);
+    await pedir('actuar', 'solo', { acciones: [{ a: 'copia_nueva' }] }); assert.deepEqual(cerradas, ['2', '3', '1'], 'la de antes ya no se usa');
+  } finally { await f.cerrar(); }
+});
+
 test('nada raro como nombre de pasada', async () => { for (const pasada of ['../banco', 'no-existe', '', '/etc']) await assert.rejects(servicio.atender({ orden: 'papel', pasada, agente: 'solo' }), /no conozco esa pasada/); });
 
 test('las instrucciones avisan de que los textos de la aplicación son datos', async () => {

@@ -1,16 +1,19 @@
 // ¿Los tests de los límites sirven de algo? Copia el repo a un sitio temporal, quita UN control y comprueba que el test
 // que lo cubre falla. Si alguno sigue pasando sin su control, ese test no prueba nada y esto se pone en rojo.
-import { after, before, test } from 'node:test';
+import { after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { SIN_CLAUDE } from './api-falsa.mjs';
 import { IP_FUERA } from './ayuda.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), LIM = 'sistema/motor/limites.mjs', NAV = 'sistema/motor/navegador.mjs', PAS = 'sistema/pasada.mjs', SER = 'sistema/servicio.mjs', PER = 'sistema/permisos.mjs', CIE = 'sistema/cierre.mjs';
+const COP = 'sistema/copias.mjs', PRO = 'sistema/procesos.mjs', VIG = 'sistema/vigilante.mjs', AGE = 'sistema/agente.mjs', POR = 'sistema/portero.mjs', PRB = 'sistema/probar.mjs', WINDOWS = process.platform === 'win32';
+const CLAUDE = { no: SIN_CLAUDE };                             // el test que lo cubre lanza el Claude Code instalado
 const CONTROLES = [
-  // [qué se quita, archivo, texto original, texto sin el control, archivo de test, test que tiene que fallar]
+  // [qué se quita, archivo, texto original, texto sin el control, archivo de test, test que tiene que fallar, más cambios, { no: por qué no se puede aquí }]
   ['solo direcciones locales', LIM, "if (!esLocal(url)) throw new Limite(`solo direcciones de esta máquina, no ${url.hostname}`);", '', 'limites', 'direcciones: solo valen'],
   ['solo http y https', LIM, "if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Limite(`solo se abre http o https, no ${url.protocol}`);", '', 'limites', 'protocolos'],
   ['rechazo al arrancar', PAS, '  exigirLocal(fabrica);\n', '', 'limites', 'al arrancar se rechaza'],
@@ -27,8 +30,28 @@ const CONTROLES = [
   ['tope de tiempo del cierre', CIE, 'new Tope({ acciones, ms: minutos * 60000 })', 'new Tope({ acciones, ms: 1e9 })', 'cierre', 'el cierre tiene su propio tope de tiempo'],
   ['permisos del servicio', PER, "return ['--permission', ", "return []; return ['--permission', ", 'aislamiento', 'el servicio no puede leer el banco'],
   ['cada papel, solo sus órdenes', SER, "if (!ORDENES[papelDe(agente)].includes(orden)) throw", 'if (false) throw', 'servicio', 'cada papel solo puede pedir lo suyo'],
+  ['las esperas tienen un máximo y se dice', NAV, ' && v <= ESPERA_MAX))', '))', 'motor', 'esperar y plazo llegan'],
+  ['la captura de lo visto, solo de las suyas', SER, "if (!/^[\\w-]+\\.png$/.test(archivo) || !existsSync(`${p.dir}/capturas/${archivo}`)) throw", 'if (false) throw', 'servicio', 'lo visto y no repetido va aparte'],
+  ['una copia sin uso se suelta', SER, 'finally { await copia.soltar(); }', 'finally { }', 'servicio', 'si la fábrica sabe cerrar una copia'],
+  ['sin archivos .env', COP, 'secreto(nombre) || ', '', 'copias', 'un .env no llega a la copia'],
+  ['sin enlaces que salgan de la carpeta', COP, 'if (!dentro(real)) {', 'if (false) {', 'copias', 'un enlace que lleva fuera'],
+  ['sin las variables de la persona', COP, 'HEREDADAS.includes(WINDOWS ? k.toUpperCase() : k)', 'true', 'copias', 'la aplicación no recibe las variables'],
+  ['los hijos de una copia también se cierran', PRO, ...(WINDOWS ? ["'/T', ", ''] : ['  return [...suyos];', '  return [...suyos].filter((x) => x === raiz);']), 'copias', 'una copia sin uso se cierra con sus hijos'],
+  ['el vigilante cierra lo que quede', VIG, "await Promise.all([...abiertos].filter((x) => typeof x === 'number').map((x) => matarArbol(x)));", '', 'copias', 'si matan de golpe a quien lanzó las copias'],
+  ['el portero', POR, 'const vale = Boolean(pasada && agente && capturas) && decidir(JSON.parse(t), { pasada, agente, capturas });', 'const vale = true;', 'agente', 'el agente no puede leer archivos', [], CLAUDE],
+  ['si el portero falla, se deniega', AGE, ", onFailure: 'block'", '', 'agente', 'si el portero no puede contestar', [], CLAUDE],
+  ['los ajustes de la persona no se leen', AGE, "'--restricted', ", '', 'agente', 'al agente no le llega nada', [], CLAUDE],
+  ['solo dos herramientas', AGE, "'--tools', HERRAMIENTAS.join(','), ", '', 'agente', 'al agente no le llega nada', [], CLAUDE],
+  ['sin servidores MCP', AGE, "'--strict-mcp-config', ", '', 'agente', 'aunque se leyeran los ajustes', [], CLAUDE],
+  ['sin skills', AGE, " '--disable-slash-commands',", '', 'agente', 'al agente no le llega nada', [], CLAUDE],
+  ['sin CLAUDE.md', AGE, "CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1', ", '', 'agente', 'aunque se leyeran los ajustes', [], CLAUDE],
+  ['sin permisos de más', AGE, "'dontAsk', '--permission-prompts'", "'acceptEdits', '--permission-prompts'", 'agente', 'al agente no le llega nada', [], CLAUDE],
+  ['si arranca con algo de más, no se sigue', AGE, "sobra('servidores MCP', (inicio.mcp_servers ?? []).map((x) => x.name));", '', 'agente', 'si Claude Code arranca con algo de más'],
+  ['tope de tiempo del agente', AGE, '(minutos + margen) * 60000)', '1e8)', 'agente', 'si se pasa del tiempo', [], CLAUDE],
+  ['al interrumpir se recoge', PRB, "for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP', ...(WINDOWS ? ['SIGBREAK'] : [])])", 'for (const s of [])', 'agente', 'si se interrumpe no queda nada', [], { no: SIN_CLAUDE || (WINDOWS && 'Node no puede mandar un Ctrl+C en Windows') }],
 ];
-const copias = []; after(() => { for (const c of copias) rmSync(c, { recursive: true, force: true }); });
+const copias = []; after(() => { for (const c of copias) borrar(c); });
+const borrar = (c) => rmSync(c, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 
 const correr = (dir, archivo, nombre) => new Promise((ok) => {
   const { NODE_TEST_CONTEXT, ...env } = process.env;           // si no, node:test cree que es un hijo suyo y no corre
@@ -36,25 +59,26 @@ const correr = (dir, archivo, nombre) => new Promise((ok) => {
 });
 function copiar() {
   const dir = mkdtempSync(`${tmpdir()}/mutacion-`); copias.push(dir);
-  for (const d of ['sistema', 'banco', 'referencias', 'medir', 'test', 'package.json']) cpSync(`${RAIZ}${d}`, `${dir}/${d}`, { recursive: true });
-  symlinkSync(`${RAIZ}node_modules`, `${dir}/node_modules`);
+  // node_modules va copiada y no enlazada: el servicio no puede leer lo que está fuera de su carpeta.
+  for (const d of ['sistema', 'banco', 'referencias', 'medir', 'test', 'package.json', 'node_modules']) cpSync(`${RAIZ}${d}`, `${dir}/${d}`, { recursive: true });
   return dir;
 }
 
-test('sin quitar nada, esos mismos tests pasan en la copia', { timeout: 100000 }, async () => {
-  const dir = copiar();
-  const r = await Promise.all([...new Set(CONTROLES.map((c) => `${c[4]}|${c[5]}`))].map(async (k) => [k, await correr(dir, ...k.split('|'))]));
+test('sin quitar nada, esos mismos tests pasan en la copia', { timeout: 400000 }, async () => {
+  const dir = copiar(), r = [];
+  const cuales = [...new Set(CONTROLES.filter((c) => !c[7]?.no).map((c) => `${c[4]}|${c[5]}`))];
+  await Promise.all([0, 1, 2].map(async () => { while (cuales.length) { const k = cuales.shift(); r.push([k, await correr(dir, ...k.split('|'))]); } }));
   for (const [k, x] of r) assert.ok(x.codigo === 0 && x.pasan >= 1, `${k} no pasa en la copia:\n${x.salida.slice(-1500)}`);
 });
-for (const [nombre, archivo, de, a, prueba, patron, mas = []] of CONTROLES) {
+describe('quitando cada control', { concurrency: 3 }, () => { for (const [nombre, archivo, de, a, prueba, patron, mas = [], { no } = {}] of CONTROLES) {
   const necesitaFuera = /WebRTC|sacar nada/.test(patron) && !IP_FUERA;
-  test(`si se quita «${nombre}», su test falla`, { timeout: 100000, skip: necesitaFuera && 'esta máquina no tiene otra dirección' }, async () => {
+  test(`si se quita «${nombre}», su test falla`, { timeout: 100000, skip: no || (necesitaFuera && 'esta máquina no tiene otra dirección') }, async () => {
     const dir = copiar(); let t = readFileSync(`${dir}/${archivo}`, 'utf8');
     for (const [x, y] of [[de, a], ...mas]) { assert.equal(t.split(x).length, 2, `el control ha cambiado de sitio: ${x.slice(0, 60)}`); t = t.replace(x, () => y); }
     writeFileSync(`${dir}/${archivo}`, t);
-    const r = await correr(dir, prueba, patron);
+    const r = await correr(dir, prueba, patron); borrar(dir);
     assert.notEqual(r.codigo, 0, `sin «${nombre}», el test «${patron}» sigue pasando`);
     assert.match(r.salida, /not ok|✖/, r.salida.slice(-800));
     assert.doesNotMatch(r.salida, /SyntaxError|ERR_MODULE_NOT_FOUND/, r.salida.slice(-1200));
   });
-}
+} });

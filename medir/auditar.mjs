@@ -7,6 +7,8 @@
 //   node medir/auditar.mjs <carpeta subagents de la sesión> [pasada …]
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { HERRAMIENTA } from '../sistema/enlace.mjs';
+import { ordenPermitida as permitida } from '../sistema/portero.mjs';
 import { leerAgente } from '../sistema/registros.mjs';
 import { ORDENES } from '../sistema/servicio.mjs';
 
@@ -14,18 +16,8 @@ const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 export const DELATA = /\bbancos?\b|\btrampas?\b|\bcorrector\b|a propósito|\bfichas?\b|\bmediciones\b|\bparches?\b|\bfallos metidos\b|\bexamen\b/i;  // lo que un agente medido no puede saber
 const INOFENSIVAS = new Set(['SubagentHandback', 'ToolSearch']);  // entregar la respuesta y cargar la ficha de una herramienta
 
-// Una orden de Bash vale si solo hay llamadas a t.mjs de esta pasada y este agente, con el JSON entre comillas ('FIN').
-export function ordenPermitida(orden, pasada, agente) {
-  const lineas = orden.split('\n'); let i = 0, hay = 0;
-  while (i < lineas.length) {
-    const l = lineas[i++].trim(); if (!l) continue;
-    const m = /^node (\S+) ([a-z_]+) (\S+) (\S+?)(?:\s*<<\s*'(\w+)')?(?: 2>&1)?$/.exec(l);
-    if (!m || ![`${RAIZ}sistema/t.mjs`, 'sistema/t.mjs'].includes(m[1]) || m[3] !== pasada || m[4] !== agente) return false;
-    hay++;
-    if (m[5]) { while (i < lineas.length && lineas[i] !== m[5]) i++; if (i >= lineas.length) return false; i++; }
-  }
-  return hay > 0;
-}
+// La regla es la del portero (sistema/portero.mjs). Aquí vale también la ruta relativa: los agentes medidos trabajaban en el repo.
+export const ordenPermitida = (orden, pasada, agente) => permitida(orden, pasada, agente, [HERRAMIENTA, 'sistema/t.mjs']);
 
 export function minutosActivos(horas, pausa = 600000) {
   const h = [...horas].sort((a, b) => a - b); let ms = 0;

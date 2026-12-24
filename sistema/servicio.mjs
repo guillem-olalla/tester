@@ -1,10 +1,13 @@
 // El servicio del tester: guarda abiertos los navegadores de cada agente y es lo único que ellos pueden tocar.
-// Los agentes hablan con él por t.mjs (un socket, no un puerto: el navegador que manejan no puede llegar aquí).
+// Los agentes hablan con él por t.mjs (un socket o, en Windows, una tubería; nunca un puerto: el navegador que manejan no
+// puede llegar aquí).
 // Reparte los papeles con código: el validador no ve cómo se encontró un fallo, y el redactor no toca la aplicación.
 //   node sistema/pasada.mjs servicio     lo arranca con los permisos de permisos.mjs
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { pedirCopia } from './copia.mjs';
+import { HERRAMIENTA, socketDe } from './enlace.mjs';
 import { lanzarNavegador, Sesion, Imposible } from './motor/navegador.mjs';
 import { ejecutar, renglon, validarGuion } from './motor/guion.mjs';
 import { exigirLocal, Tope, Limite } from './motor/limites.mjs';
@@ -17,11 +20,11 @@ export const GRAVEDADES = ['grave', 'media', 'leve'];
 // Qué puede pedir cada papel. `solo` es la referencia: el mismo modelo con el mismo navegador y sin el sistema.
 export const ORDENES = {
   explorador: ['papel', 'ayuda', 'actuar', 'mapa', 'seguridad'],
-  rompedor: ['papel', 'ayuda', 'actuar', 'medir', 'probar', 'anotar', 'devueltos', 'corregir', 'seguridad'],
+  rompedor: ['papel', 'ayuda', 'actuar', 'medir', 'probar', 'anotar', 'devueltos', 'corregir', 'visto', 'seguridad'],
   validador: ['papel', 'ayuda', 'pendientes', 'probar_hallazgo', 'veredicto'],
   redactor: ['papel', 'confirmados', 'informe'],
   medidor: ['medir_mapa'],
-  solo: ['papel', 'ayuda', 'actuar', 'probar', 'anotar', 'corregir', 'seguridad'],
+  solo: ['papel', 'ayuda', 'actuar', 'probar', 'anotar', 'corregir', 'visto', 'seguridad'],
 };
 const papelDe = (agente) => agente.replace(/-.*$/, '');
 export class Pedido extends Error {}                          // el agente ha pedido algo mal: se le explica y no gasta
@@ -51,16 +54,15 @@ export class Pasada {
   }
 
   async copia() {
-    const r = await fetch(this.conf.fabrica, { method: 'POST' });
-    if (!r.ok) throw new Pedido('no se ha podido arrancar una copia de la aplicación');
-    return exigirLocal((await r.json()).url).href;
+    try { return await pedirCopia(this.conf.fabrica); } catch (e) { if (e instanceof Limite) throw e; throw new Pedido('no se ha podido arrancar una copia de la aplicación'); }
   }
 
   async sesion(agente, nueva) {
     let s = this.sesiones.get(agente);
     if (s && !nueva) return s;
-    await s?.cerrar();
-    s = await new Sesion({ navegador: this.navegador, url: await this.copia(), tope: this.topeDe(agente) }).abrir();
+    await s?.cerrar(); await s?.copia?.soltar();
+    const copia = await this.copia();
+    s = await new Sesion({ navegador: this.navegador, url: copia.url, tope: this.topeDe(agente) }).abrir(); s.copia = copia;
     s.numero = (this.sesiones.get(agente)?.numero ?? 0) + 1; this.sesiones.set(agente, s);
     await this.registrar(agente, `${agente}/${s.numero}`)({ a: 'ir', url: s.base }, s, await s.hacer({ a: 'ir', url: s.base }));
     return s;
@@ -111,14 +113,14 @@ export class Pasada {
     if (mal) throw new Pedido(`guion mal escrito: ${mal}`);
     const salidas = [];
     for (let i = 0; i < veces; i++) {
-      const sesion = `${agente}/guion-${++this.estado.n}`;
-      salidas.push(await ejecutar({ navegador: this.navegador, url: await this.copia(), guion, tope: this.topeDe(agente), alActuar: this.registrar(agente, sesion), captura: i === 0 ? captura : undefined }));
+      const sesion = `${agente}/guion-${++this.estado.n}`, copia = await this.copia();
+      try { salidas.push(await ejecutar({ navegador: this.navegador, url: copia.url, guion, tope: this.topeDe(agente), alActuar: this.registrar(agente, sesion), captura: i === 0 ? captura : undefined })); } finally { await copia.soltar(); }
     }
     this.guardar();
     return salidas;
   }
 
-  async cerrar() { for (const s of this.sesiones.values()) await s.cerrar(); this.sesiones.clear(); }
+  async cerrar() { for (const s of this.sesiones.values()) { await s.cerrar(); await s.copia?.soltar(); } this.sesiones.clear(); }
 }
 
 const recortar = (t, max) => (t.length > max ? `${t.slice(0, max)}\n… (recortado: ${t.length} letras; pide ver «todo» o busca algo concreto)` : t);
@@ -156,7 +158,7 @@ export function compactar(arbol) {
 const anotadosPorOtros = (p, agente, desde = 0) => p.estado.hallazgos.slice(desde).filter((h) => h.agente !== agente && h.estado !== 'retirado').map((h) => `- ${h.id}: ${h.titulo}`).join('\n');
 const contarSalidas = (salidas) => salidas.map((r, i) => `${i + 1}.ª: ${r.resultado}${r.paso ? ` en el paso ${r.paso}: ${r.motivo}` : ''}${r.malEscrito ? ' (el guion está mal escrito)' : ''}`).join('\n');
 const pantallaDe = (r) => (r.pantalla ? `\nAsí estaba la pantalla (${r.pantalla.url}):\n${recortar(compactar(r.pantalla.arbol), 2500)}` : '');
-const pista = (agente) => `node ${new URL('t.mjs', AQUI).pathname} <orden> <pasada> ${agente}`;
+const pista = (agente) => `node ${HERRAMIENTA} <orden> <pasada> ${agente}`;
 
 const OBRAS = {
   papel(p, agente) {
@@ -208,6 +210,20 @@ const OBRAS = {
     return `mapa guardado: ${pantallas.length} pantallas y ${reglas.length} reglas`;
   },
   async medir_mapa(p, agente) { const r = await medirMapa(p, agente); p.guardar(); return r; },
+  // Algo que ha visto y no ha sabido repetir: sin guion, así que nunca es un fallo comprobado. La captura es la que diga, de las suyas, o una de ahora mismo.
+  async visto(p, agente, { titulo, ocurrido, captura }) {
+    for (const [c, v] of Object.entries({ titulo, ocurrido })) if (!String(v ?? '').trim()) throw new Pedido(`falta «${c}»`);
+    const id = `V${String((p.estado.vistos ??= []).length + 1).padStart(2, '0')}`; let archivo = `${id}.png`;
+    if (captura !== undefined) {
+      archivo = String(captura).split(/[\\/]/).at(-1);
+      if (!/^[\w-]+\.png$/.test(archivo) || !existsSync(`${p.dir}/capturas/${archivo}`)) throw new Pedido('«captura» es el archivo que te dio la acción captura; quítala y se hace una ahora');
+    } else {
+      const s = p.sesiones.get(agente); if (!s?.pagina) throw new Pedido('no tienes ninguna pantalla abierta: di en «captura» el archivo que te dio la acción captura');
+      await s.captura(`${p.dir}/capturas/${archivo}`);
+    }
+    p.estado.vistos.push({ id, agente, titulo: String(titulo).slice(0, 300), ocurrido: String(ocurrido).slice(0, 2000), captura: `capturas/${archivo}` }); p.guardar();
+    return `${id} apuntado como visto y no repetido. No cuenta como fallo comprobado.`;
+  },
   seguridad(p, agente, { texto }) { p.estado.seguridad.push({ agente, texto: String(texto).slice(0, 600) }); p.guardar(); return 'apuntado aparte. Sigue con lo tuyo.'; },
 
   pendientes(p) {                                               // sin quién lo encontró ni cómo: solo el guion y lo que se esperaba
@@ -275,6 +291,7 @@ function enTexto(p) {
   const l = [`# Informe del tester`, '', p.conf.descripcion, '', resumen, ''];
   for (const g of GRAVEDADES) for (const f of fallos.filter((x) => x.gravedad === g)) l.push(`## ${f.id} · ${g} · ${f.categoria} · ${f.titulo}`, '', '**Pasos**', '', ...[f.pasos ?? []].flat().map((x, i) => `${i + 1}. ${x}`), '', `**Se esperaba:** ${f.esperado}`, '', `**Pasó:** ${f.ocurrido}`, '', `**Captura:** \`${f.captura}\``, '', '**Guion** (falla ahora; al arreglarlo tiene que pasar)', '', '```json', JSON.stringify(f.guion), '```', '');
   l.push('## Lo que no se ha podido probar', '', ...(no_probado.length ? no_probado.map((x) => `- ${x}`) : ['- Nada que añadir.']), '');
+  if (p.estado.vistos?.length) l.push('## Visto y no repetido', '', ...p.estado.vistos.map((v) => `- ${v.titulo}: ${v.ocurrido} (\`${v.captura}\`)`), '');
   if (p.estado.seguridad.length) l.push('## Visto de seguridad, sin probar', '', ...p.estado.seguridad.map((x) => `- ${x.texto}`), '');
   return l.join('\n');
 }
@@ -301,9 +318,10 @@ export function crearServicio(pasadas) {
   return { atender, servidor, async cerrar() { for (const p of vivas.values()) await p.cerrar(); await navegador?.close(); servidor.close(); } };
 }
 if (process.argv[1]?.endsWith('servicio.mjs')) {
-  const pasadas = process.argv[2], socket = `${pasadas}tester.sock`;
-  if (existsSync(socket)) rmSync(socket);
+  const pasadas = process.argv[2], socket = process.argv[3] ?? socketDe(pasadas);
+  if (process.platform !== 'win32') rmSync(socket, { force: true });       // el de una vez anterior; una tubería desaparece sola
   const s = crearServicio(pasadas);
   s.servidor.listen(socket, () => console.log(`servicio listo en ${socket}`));
+  for (const x of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(x, () => s.cerrar().finally(() => process.exit(0)));
   process.on('unhandledRejection', (e) => console.error('sin capturar:', e?.message));
 }
