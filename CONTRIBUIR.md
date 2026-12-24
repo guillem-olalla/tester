@@ -23,21 +23,21 @@ Qué hace cada archivo está en su cabecera: léela antes de tocarlo y cámbiala
 
 ## Cómo se testea
 
-- `npm ci` y `npm test`. Necesita Node 22.13 o más y el Chromium de Playwright. En CI corre en Linux, macOS y Windows.
+- `npm ci` y `npm test`. Necesita Node 22.13 o más y el Chromium de Playwright. En CI corre en Linux, macOS y Windows. Cada archivo tiene ocho minutos: si uno se cuelga, falla él y se dice cuál es. Un test que abre algo lo cierra en un `finally`, porque un servidor olvidado al fallar es lo que cuelga el archivo.
 - Los tests que lanzan el agente usan el Claude Code instalado contra una API de mentira (`test/api-falsa.mjs`): sin modelo, sin cuenta y sin gasto. Sin Claude Code se saltan, salvo con `EXIGE_CLAUDE=1`, que es como corre la CI.
 - `node banco/demostrar.mjs web-1` (y cada variante): cada guion falla con su fallo y pasa sin él, tres de tres. En CI corre por grupos, solo en Linux.
 - `test/mutacion.test.mjs` quita cada límite y comprueba que su test falla. Un límite nuevo entra con su línea ahí.
 
 ## Qué no se toca
 
-- **Los límites** (`sistema/motor/limites.mjs`, `sistema/permisos.mjs`): solo direcciones de esta máquina, nada sale del navegador, tope de acciones y de tiempo.
+- **Los límites** (`sistema/motor/limites.mjs`, `sistema/permisos.mjs`): el navegador solo abre la copia que se prueba y los puertos de `--puertos`, tope de acciones y de tiempo.
 - **El encierro del agente** (`sistema/agente.mjs`, `sistema/portero.mjs`) **y lo que no llega a las copias** (`sistema/copias.mjs`): solo su herramienta y sus capturas, nada de la configuración de la persona, ni `.env` ni variables de entorno en la aplicación. Cada opción de Claude Code sale de su documentación oficial; si una cambia, se mira allí.
 - **El tester no se afina con pistas del banco.** Un cambio en `sistema/papeles/` tiene que valer para cualquier aplicación. Si nace de un fallo concreto que se escapó, no entra.
 - **Lo que recibe el agente solo** (`sistema/papeles/solo.md`, `sistema/papeles/ayuda.md`, `sistema/motor/` y las respuestas de `sistema/servicio.mjs`) es lo mismo que recibió al medirlo. Si cambia, sus cifras dejan de valer.
 - **Una ficha o una trampa no se cambia después de medir** sin decirlo y explicar por qué en `mediciones/README.md`.
 - **`sistema/` congelado:** el commit congelado se cita en el PR. Si se cambia algo de esa carpeta, hay que medir otra vez.
 
-**Hoy está sin medir.** Después de la última medición cambiaron las esperas (hasta 60 segundos), la orden `visto` y la forma de lanzar el agente. Las cifras de `mediciones/` y del README son de la versión anterior.
+**Hoy está sin medir.** Después de la última medición cambiaron las esperas (hasta 60 segundos), la orden `visto`, lo que puede abrir el navegador (solo la copia) y la forma de lanzar el agente. Las cifras de `mediciones/` y del README son de la versión anterior.
 
 ## Cómo se mide
 

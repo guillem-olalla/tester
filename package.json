@@ -7,7 +7,7 @@
   "description": "Un agente que usa una aplicación como un usuario, intenta romperla e informa",
   "engines": { "node": ">=22.13" },
   "scripts": {
-    "test": "node --test --test-concurrency=2 \"test/*.test.mjs\"",
+    "test": "node --test --test-concurrency=2 --test-timeout=480000 \"test/*.test.mjs\"",
     "ejemplo": "node sistema/probar.mjs --carpeta ejemplo/app --orden \"npm start\" --acciones 80 --minutos 15"
   },
   "dependencies": {

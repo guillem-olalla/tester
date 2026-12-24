@@ -1,0 +1,3 @@
+# Los mismos finales de línea en los tres sistemas. Git, en Windows, los cambia si no se le dice, y entonces los parches del
+# banco y los controles que quita test/mutacion.test.mjs no encuentran su trozo.
+* text=auto eol=lf
