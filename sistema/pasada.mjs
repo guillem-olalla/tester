@@ -2,7 +2,7 @@
 // El camino manual: lo que usa quien dirige una pasada paso a paso. Para hacerlo todo con una orden está probar.mjs. Los
 // agentes no lo usan.
 //   node sistema/pasada.mjs servicio                       arranca el servicio con sus permisos (déjalo en segundo plano)
-//   node sistema/pasada.mjs nueva <id> --fabrica <url> --descripcion <texto> [--acciones 450] [--minutos 60] [--modo solo|sistema]
+//   node sistema/pasada.mjs nueva <id> --fabrica <url> --descripcion <texto> [--acciones 450] [--minutos 60] [--puertos 4000,5000] [--modo solo|sistema]
 //   node sistema/pasada.mjs encargo <id> <agente>          el texto exacto con el que se lanza cada subagente
 //   node sistema/pasada.mjs informe <id> [--registros <carpeta subagents>] [--acciones 1000] [--minutos 30]
 //                                                          cierra una pasada en modo solo: comprueba los avisos sin modelo y escribe el informe
@@ -15,7 +15,7 @@ import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { cerrarPasada, TOPE } from './cierre.mjs';
 import { HERRAMIENTA, PASADAS, socketDe } from './enlace.mjs';
-import { exigirLocal } from './motor/limites.mjs';
+import { avisoPuertos, exigirLocal, leerPuertos } from './motor/limites.mjs';
 import { permisos, SISTEMA } from './permisos.mjs';
 
 export { PASADAS };
@@ -23,12 +23,12 @@ export const PARTES = { 'rompedor-1': 'funciones', 'rompedor-2': 'estado', 'romp
 // Cómo se reparte el tope entre papeles. Lo que sobra de uno queda para el validador, que no tiene parte propia: comprueba cada aviso tres veces.
 const REPARTO = { explorador: 0.12, medidor: 0.11, 'rompedor-1': 0.2, 'rompedor-2': 0.2, 'rompedor-3': 0.1 };
 
-export function configurar({ id, fabrica, descripcion, acciones = 450, minutos = 60, modo = 'solo' }) {
+export function configurar({ id, fabrica, descripcion, acciones = 450, minutos = 60, modo = 'solo', puertos }) {
   if (!/^[\w-]{4,60}$/.test(id ?? '')) throw new Error('el identificador lleva de 4 a 60 letras, números o guiones');
   exigirLocal(fabrica);
   if (!descripcion?.trim()) throw new Error('falta la descripción: para qué sirve la aplicación');
   if (!['solo', 'sistema'].includes(modo)) throw new Error('modo: solo o sistema');
-  const conf = { id, fabrica, descripcion, acciones: Number(acciones), minutos: Number(minutos), modo };
+  const conf = { id, fabrica, descripcion, acciones: Number(acciones), minutos: Number(minutos), modo, puertos: leerPuertos(puertos) };
   if (!(conf.acciones > 0 && conf.acciones <= 2000 && conf.minutos > 0 && conf.minutos <= 240)) throw new Error('el tope va de 1 a 2000 acciones y de 1 a 240 minutos');
   if (modo === 'sistema') { conf.partes = PARTES; conf.reparto = Object.fromEntries(Object.entries(REPARTO).map(([k, v]) => [k, Math.floor(conf.acciones * v)])); }
   return conf;
@@ -66,7 +66,7 @@ async function main([que, id, ...resto]) {
     if (!existsSync(`${PASADAS}${id}/config.json`)) throw new Error('no conozco esa pasada');
     await pedir('cerrar', id).catch(() => {});                   // si el servicio sigue en marcha, que suelte los navegadores del agente
     const i = await cerrarPasada({ dir: `${PASADAS}${id}`, registros: op.registros, acciones: Number(op.acciones ?? TOPE.acciones), minutos: Number(op.minutos ?? TOPE.minutos) });
-    return console.log(`en el informe: ${i.fallos.length} · fuera, con su motivo: ${i.fuera.length} · ${PASADAS}${id}/informe.md`);
+    return console.log(`en el informe: ${i.fallos.length} · fuera, con su motivo: ${i.fuera.length} · ${PASADAS}${id}/informe.md${i.puertos_bloqueados.length ? `\n${avisoPuertos(i.puertos_bloqueados)}` : ''}`);
   }
   if (que === 'cerrar') return console.log(await pedir('cerrar', id));
   if (que === 'estado') {

@@ -46,14 +46,16 @@ export function esperaDeMas({ a, ms, plazo } = {}) {
 }
 
 export class Sesion {
-  constructor({ navegador, url, tope, ancho = 1280, alto = 800 }) {
+  constructor({ navegador, url, tope, ancho = 1280, alto = 800, puertos, alBloquear }) {
     Object.assign(this, { navegador, tope, ancho, alto });
-    this.base = exigirLocal(url).href;
+    this.base = exigirLocal(url).href; this.puerta = new Puerta({ url, puertos, alBloquear });
     this.pestanas = []; this.actual = 0; this.sucesos = []; this.ultima = { ms: 0 }; this.enVuelo = new Set(); this.siguienteDialogo = null;
   }
 
-  async abrir() {
-    this.puerta = await new Puerta().abrir();
+  // Si no se llega a abrir, no queda nada: una puerta olvidada mantiene vivo el proceso para siempre.
+  async abrir() { try { return await this.#abrir(); } catch (e) { await this.cerrar(); throw e; } }
+  async #abrir() {
+    await this.puerta.abrir();
     this.contexto = await this.navegador.newContext({ proxy: { server: this.puerta.direccion }, locale: 'es-ES',
       timezoneId: 'Europe/Madrid', viewport: { width: this.ancho, height: this.alto }, acceptDownloads: true });
     this.contexto.setDefaultTimeout(ESPERA_CONTROL);
@@ -67,7 +69,7 @@ export class Sesion {
     return this;
   }
 
-  async cerrar() { await this.contexto?.close().catch(() => {}); await this.puerta?.cerrar(); }
+  async cerrar() { await this.contexto?.close().catch(() => {}); await this.puerta.cerrar(); }
 
   get pagina() { return this.pestanas[this.actual]; }
 
@@ -81,7 +83,7 @@ export class Sesion {
     p.on('requestfinished', (r) => this.enVuelo.delete(r));
     p.on('requestfailed', (r) => { this.enVuelo.delete(r); if (r.failure()?.errorText !== 'net::ERR_ABORTED') apuntar('red', `${r.method()} ${ruta(r.url())} no llega`); });
     // Si la aplicación no lee el cuerpo de una respuesta, el navegador no la da nunca por terminada.
-    p.on('response', (r) => { setTimeout(() => this.enVuelo.delete(r.request()), 400).unref(); if (r.status() >= 400) apuntar('red', `${r.request().method()} ${ruta(r.url())} responde ${r.status()}`); });
+    p.on('response', (r) => { setTimeout(() => this.enVuelo.delete(r.request()), 400).unref(); if (r.headers()['x-tester'] === 'bloqueada') apuntar('red', `${r.request().method()} ${r.url().slice(0, 200)} no se deja: el navegador solo abre la copia que se prueba. No es un fallo de la aplicación`); else if (r.status() >= 400) apuntar('red', `${r.request().method()} ${ruta(r.url())} responde ${r.status()}`); });
     p.on('download', (d) => apuntar('descarga', d.suggestedFilename()));
     p.on('dialog', async (d) => {
       const respuesta = this.siguienteDialogo ?? 'aceptar'; this.siguienteDialogo = null;
@@ -147,7 +149,8 @@ export class Sesion {
   static acciones() {
     return {
       async ir({ url }, p) {
-        const destino = exigirLocal(rellenar(url), p.url().startsWith('http') ? p.url() : this.base);
+        const aqui = URL.canParse(p.url()) && this.puerta.admite(new URL(p.url())) ? p.url() : this.base;      // si un enlace ha llevado fuera, «/» sigue siendo la portada
+        const destino = this.puerta.exigir(rellenar(url), aqui);
         await p.goto(destino.href, { waitUntil: 'commit', timeout: 15000 }).catch((e) => { if (!/ERR_ABORTED/.test(e.message)) throw e; });
       },
       async pulsar({ en, veces = 1 }, p) {

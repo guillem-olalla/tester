@@ -12,6 +12,7 @@ import { barras, HERRAMIENTA, paraBash, socketDe } from '../sistema/enlace.mjs';
 import { encargo } from '../sistema/pasada.mjs';
 import { capturaPermitida, decidir } from '../sistema/portero.mjs';
 import { lejanas, leerOpciones } from '../sistema/probar.mjs';
+import { otraAplicacion, pagina } from './ayuda.mjs';
 import { apiFalsa, entornoFalso, hasta, personaCompleta, SIN_CLAUDE, vivosCon } from './api-falsa.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), WINDOWS = process.platform === 'win32', skip = SIN_CLAUDE;
@@ -92,8 +93,9 @@ function aplicacion() {
   return app;
 }
 const sumar = { a: 'pulsar', en: 'button "Sumar"' }, aviso = { titulo: 'Salta un número', categoria: 'datos', gravedad: 'media', esperado: 'Pasa de 1 a 2', ocurrido: 'Pasa de 1 a 3', guion: { pasos: [sumar, sumar, { c: 'texto', en: 'css #n', hay: '2', plazo: 300 }] } };
-function orden(id, api, ...mas) {
-  const h = spawn(process.execPath, [`${RAIZ}sistema/probar.mjs`, '--carpeta', aplicacion(), '--orden', 'node servidor.mjs', '--id', id, '--descripcion', 'Un contador', '--acciones', '40', '--minutos', '5', ...mas], { env: entornoFalso(api, persona, { TESTER_PASADAS: pasadas, TMPDIR: tmp, TEMP: tmp, TMP: tmp }), stdio: ['ignore', 'pipe', 'pipe'] });
+const orden = (id, api) => lanzarOrden(id, api, ['--carpeta', aplicacion(), '--orden', 'node servidor.mjs']);
+function lanzarOrden(id, api, mas) {
+  const h = spawn(process.execPath, [`${RAIZ}sistema/probar.mjs`, '--id', id, '--descripcion', 'Un contador', '--acciones', '40', '--minutos', '5', ...mas], { env: entornoFalso(api, persona, { TESTER_PASADAS: pasadas, TMPDIR: tmp, TEMP: tmp, TMP: tmp }), stdio: ['ignore', 'pipe', 'pipe'] });
   h.salida = ''; for (const x of [h.stdout, h.stderr]) x.setEncoding('utf8').on('data', (y) => { h.salida += y; }); h.fin = new Promise((ok) => h.on('close', ok)); return h;
 }
 const temporales = () => readdirSync(tmp).filter((x) => /^(copias|agente)-/.test(x)), quedan = () => vivosCon(marca);
@@ -108,6 +110,19 @@ test('una sola orden: arranca, prueba, comprueba, escribe el informe y lo cierra
     assert.match(md, /## Fallos[^]*H01[^]*## Visto y no repetido[^]*Un parpadeo/); assert.match(md, /Modelo del agente:\*\* claude-opus/);
     assert.deepEqual(quedan(), [], 'queda algo vivo'); assert.deepEqual(temporales(), []);
   } finally { await api.cerrar(); }
+});
+test('ni el agente ni la comprobación llegan a otra aplicación de la máquina, con --carpeta y con --fabrica, y se dice el puerto', { skip, timeout: 120000 }, async () => {
+  const o = await otraAplicacion(), html = `<h1>Portada</h1><a href="http://localhost:${o.puerto}/enlace">Salir</a><script>fetch('http://127.0.0.1:${o.puerto}/fetch').catch(()=>{})</script>`, sale = path.join(base, 'sale'), f = await pagina(html, { '/nueva': (_, r) => r.end(JSON.stringify({ url: f.url })) }); mkdirSync(sale);
+  writeFileSync(path.join(sale, 'servidor.mjs'), `import http from 'node:http'; http.createServer((_, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(${JSON.stringify(html)}); }).listen(process.env.PORT, '127.0.0.1');`);
+  const una = async (id, args) => {
+    const salir = { a: 'pulsar', en: 'link "Salir"' }, api = await apiFalsa([t('actuar', id, { acciones: [{ a: 'ir', url: `http://127.0.0.1:${o.puerto}/ir` }] }), t('actuar', id, { acciones: [salir] }), t('anotar', id, { ...aviso, guion: { pasos: [salir, { c: 'texto', hay: 'Portada', plazo: 100 }] } })]);
+    try { const h = lanzarOrden(id, api, args); assert.equal(await h.fin, 0, h.salida); return { salida: h.salida, dicho: api.resultados.map((x) => x.texto).join('\n'), md: readFileSync(`${pasadas}${id}/informe.md`, 'utf8') }; } finally { await api.cerrar(); }
+  };
+  try {
+    for (const r of await Promise.all([una('p-puerto-c', ['--carpeta', sale, '--orden', 'node servidor.mjs']), una('p-puerto-f', ['--fabrica', `${f.url}nueva`])])) { assert.match(r.dicho, /el navegador solo abre la copia/); assert.match(r.dicho, /H01 anotado/); for (const x of [r.salida, r.md]) assert.match(x, new RegExp(`Se ha bloqueado[^]*--puertos ${o.puerto}`)); }
+    assert.deepEqual(o.llegadas, []);
+    const r = await una('p-puerto-si', ['--fabrica', `${f.url}nueva`, '--puertos', String(o.puerto)]); for (const x of ['GET /fetch', 'GET /enlace', 'GET /ir']) assert.ok(o.llegadas.includes(x), x); assert.match(r.salida, new RegExp(`OJO: el navegador también podrá abrir el puerto ${o.puerto}`)); assert.doesNotMatch(r.md, /Se ha bloqueado/);
+  } finally { await o.cerrar(); await f.cerrar(); }
 });
 test('si se interrumpe no queda nada vivo, y lo apuntado sale sin comprobar', { skip: skip || (WINDOWS && 'Node no puede mandar un Ctrl+C en Windows; que lo maten de golpe se prueba en el siguiente'), timeout: 90000 }, async () => {
   const id = 'p-corte-1', api = await apiFalsa([t('papel', id), t('anotar', id, aviso), 'espera']);

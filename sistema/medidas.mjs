@@ -18,7 +18,7 @@ export async function medirMapa(p, agente) {
     const hacer = async (a) => { const r = await s.hacer(a); await apuntar(a, s, r); return r; };
     const recorrer = async (pasos) => { for (const a of pasos) if (a.a) await hacer(a); else await s.comprobar(a); };
     const desdeCero = async () => {
-      await s?.cerrar(); await copia?.soltar(); copia = await p.copia(); s = await new Sesion({ navegador: p.navegador, url: copia.url, tope: p.topeDe(agente) }).abrir();
+      await s?.cerrar(); await copia?.soltar(); copia = await p.copia(); s = await new Sesion({ navegador: p.navegador, url: copia.url, tope: p.topeDe(agente), ...p.valla }).abrir();
       apuntar = p.registrar(agente, `${agente}/${x.nombre}`); await hacer({ a: 'ir', url: s.base }); await recorrer(x.como_llegar);
     };
     try {

@@ -48,7 +48,7 @@ It has a low limit, 80 actions and 15 minutes. At the end it prints where the re
 
 ## With your application
 
-> **It must not point at real data.** The agent deletes, breaks and writes anything it can reach. Give it a database, accounts and keys that you can lose. Copies don't include your `.env` files or your environment variables, but if the address of a real service is written in your code, the application will use it.
+> **It must not point at real data.** The agent deletes, breaks and writes anything it can reach. Give it a database, accounts and keys that you can lose. Copies don't include your `.env` files or your environment variables, but **everything else in the folder is copied, including key files with any other name**, such as a JSON with credentials, and the application will use them. The same goes for the address of a real service written in your code.
 
 One command, with the folder and the order that starts the application:
 
@@ -58,10 +58,13 @@ node sistema/probar.mjs --carpeta ../my-app --orden "npm start" --descripcion "W
 
 - **Each copy** is started from its own temporary folder on a free port, given in the `PORT` variable. If your application ignores `PORT`, put `{puerto}` in the order: `--orden "npx vite --port {puerto}"`.
 - **Dependencies must already be installed** in the folder. The whole folder is copied each time, `node_modules` included.
-- **What a copy never carries:** files called `.env`, `.env.*` or `*.env`, the `.git` folder, and links that lead outside the folder. The command tells you what it left out.
+- **What a copy never carries:** files called `.env`, `.env.*` or `*.env`, the `.git` folder, and links that lead outside the folder. The command tells you what it left out. Everything else goes in, so take real credentials out of the folder first, or replace them with test ones using `--datos`.
 - **What the application receives:** `PATH`, language and time zone, and little else. Its home folder is a new, empty one. If your order depends on yours (nvm, corepack), put `HOME` in `--variables`.
+- **The browser only opens the copy.** If your application needs something else on this machine, such as an API on another port, add it: `--puertos 4000,5000`. By default, none. What is on those ports isn't a copy: the agent can change or delete it, and it isn't restarted between checks. If something asks for a port that isn't on the list, it's blocked, and the command and the report tell you which one.
 - **Test data is given explicitly:** `--variables test.env` for environment variables, with one `NAME=value` per line, and `--datos folder` for files placed on top of each copy.
 - **Copies are closed** with all their processes as soon as they are no longer used, and also if you press Ctrl+C or something fails. If you interrupt it, what the agent had written down still appears in the report, as not checked. A process that detaches itself on purpose, such as a daemon or a Docker container, is yours to close.
+
+The limit on ports also applies with `--fabrica`, below, and to the final check.
 
 Other options: `--modelo`, `--acciones`, `--minutos`, `--arranque` and `--id`. `node sistema/probar.mjs --ayuda` explains them. The default model is `opus`.
 
@@ -92,7 +95,7 @@ Before starting, the command says the model and the limits. When it finishes, th
 ## Limits
 
 **Of what it can do, in code:**
-- The browser only opens addresses of this machine, and nothing can leave it.
+- The browser only opens the copy being tested and the ports you add with `--puertos`. It can't reach other applications on this machine or anything outside it. This limits the browser, not your application's server, which connects to whatever it wants.
 - There is a limit of actions and of time, and another one for the check.
 - The agent starts in an empty folder, without your `CLAUDE.md`, memory, hooks, skills or MCP servers. It can only run its own tool and look at its own screenshots. Anything else is denied without asking. If your organization manages Claude Code settings, those still apply.
 - Your application is not locked in: it runs with your user, like when you start it yourself. That's why it must not point at real data.
@@ -112,7 +115,7 @@ With three made-up applications, 48 bugs put in on purpose and 13 traps, which l
 | Clicking at random | 6, 8 and 7 | 4, 9 and 2 |
 | **The agent** | **44, 40 and 40** | 3, 2 and 4 |
 
-**These figures are from the previous version.** Since then the agent can wait longer and can write down what it couldn't reproduce, and it's launched in a different way. It hasn't been measured again. The applications and the bugs were also written by the same session that wrote the tool, so the score may be optimistic. All the rounds, the bad ones too, are in [`mediciones/`](mediciones/README.md).
+**These figures are from the previous version.** Since then the agent can wait longer and can write down what it couldn't reproduce, its browser only opens the copy, and it's launched in a different way. It hasn't been measured again. The applications and the bugs were also written by the same session that wrote the tool, so the score may be optimistic. All the rounds, the bad ones too, are in [`mediciones/`](mediciones/README.md).
 
 An earlier idea with five agents sharing the work found fewer bugs and spent more. It stays in the repo as a discarded experiment.
 

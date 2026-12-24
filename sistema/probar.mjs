@@ -12,6 +12,8 @@ Con tu propia fábrica de copias (una dirección que arranca una y devuelve {"ur
   --minutos <n>           tope de tiempo del agente. Por defecto, 60
   --variables <archivo>   variables de entorno de prueba para la aplicación, con el formato NOMBRE=valor
   --datos <carpeta>       archivos de prueba que se ponen encima de cada copia
+  --puertos <lista>       otros puertos de esta máquina que necesite la aplicación, como --puertos 4000,5000. Por defecto,
+                          ninguno: el navegador solo abre la copia
   --arranque <segundos>   cuánto se espera a que arranque una copia. Por defecto, 60
   --id <nombre>           el nombre de la pasada, que es su carpeta dentro de pasadas/
 
@@ -26,15 +28,16 @@ import { cerrarPasada, TOPE } from './cierre.mjs';
 import { pedirCopia } from './copia.mjs';
 import { crearFabrica } from './copias.mjs';
 import { PASADAS, socketDe, WINDOWS } from './enlace.mjs';
-import { esLocal } from './motor/limites.mjs';
+import { avisoPuertos, esLocal } from './motor/limites.mjs';
 import { arrancarServicio, configurar, encargo, pedir } from './pasada.mjs';
 import { aparte, crearVigilante, matarArbol } from './procesos.mjs';
 
 export const AVISO = `ATENCIÓN: el agente borra, rompe y escribe cualquier cosa en la aplicación. No puede apuntar a datos reales:
 ni a una base de datos, ni a una API, ni a una cuenta de verdad. Las copias no llevan tus .env ni tus variables de
-entorno, pero si el código trae escrita la dirección de un servicio real, la aplicación lo usará.`;
+entorno, pero todo lo demás de la carpeta se copia, también un archivo de claves con otro nombre, como un JSON de
+credenciales, y la aplicación lo usará. Lo mismo si el código trae escrita la dirección de un servicio real.`;
 
-const OPCIONES = Object.fromEntries(['carpeta', 'orden', 'fabrica', 'descripcion', 'modelo', 'acciones', 'minutos', 'variables', 'datos', 'arranque', 'id'].map((x) => [x, { type: 'string' }]));
+const OPCIONES = Object.fromEntries(['carpeta', 'orden', 'fabrica', 'descripcion', 'modelo', 'acciones', 'minutos', 'variables', 'datos', 'arranque', 'puertos', 'id'].map((x) => [x, { type: 'string' }]));
 export function leerOpciones(args) {
   const { values: op } = parseArgs({ args, options: { ...OPCIONES, ayuda: { type: 'boolean' }, help: { type: 'boolean' } } });
   if (op.ayuda || op.help || !args.length) return { ayuda: true };
@@ -55,12 +58,13 @@ const nombreDeHoy = (d = new Date()) => `prueba-${d.getFullYear()}${dosCifras(d.
 export async function probar(op, { decir = console.log, senal } = {}) {
   const variables = op.variables ? leerVariables(op.variables) : {}, modelo = op.modelo ?? MODELO, id = op.id ?? nombreDeHoy(), dir = `${PASADAS}${id}`;
   const descripcion = op.descripcion ?? ((op.carpeta && deSuPaquete(op.carpeta)) || 'Una aplicación web. Mira en su portada para qué sirve.');
-  const tope = { ...(op.acciones && { acciones: op.acciones }), ...(op.minutos && { minutos: op.minutos }) };
+  const tope = { ...(op.acciones && { acciones: op.acciones }), ...(op.minutos && { minutos: op.minutos }), ...(op.puertos && { puertos: op.puertos }) };
   const conf = configurar({ id, fabrica: op.fabrica ?? 'http://127.0.0.1/', descripcion, ...tope });   // antes de arrancar nada, que los topes valgan
   if (existsSync(dir)) throw new Error(`ya existe una pasada que se llama ${id}`);
   const version = await versionDeClaude(), cierres = [], interrumpida = () => senal?.aborted;
   decir(`${AVISO}\n`);
   for (const x of lejanas(variables)) decir(`OJO: la variable de prueba ${x} lleva a otra máquina. Si eso es de verdad, para ahora.\n`);
+  if (conf.puertos.length) decir(`OJO: el navegador también podrá abrir ${conf.puertos.length === 1 ? 'el puerto' : 'los puertos'} ${conf.puertos.join(', ')} de esta máquina. Lo que haya ahí no es una copia: el agente puede cambiarlo o borrarlo.\n`);
   try {
     const vigilante = crearVigilante(); cierres.push(() => vigilante.fin());
     if (op.carpeta) {
@@ -92,7 +96,7 @@ export async function probar(op, { decir = console.log, senal } = {}) {
     if (r.corte) decir(`El agente no ha terminado: ${r.corte}.`);
     if (!interrumpida()) decir('Comprobando cada aviso tres veces, sin modelo…');
     const i = await cerrarPasada({ dir, uso: r.uso, corte: r.corte ?? undefined, senal });
-    decir(`\nFallos que se repiten tres de tres: ${i.fallos.length}\nVistos y no repetidos: ${i.vistos.length}\nAvisos que se quedan fuera, con su motivo: ${i.fuera.length}\n${gasto}\nInforme: ${path.resolve(dir, 'informe.md')}`);
+    decir(`\nFallos que se repiten tres de tres: ${i.fallos.length}\nVistos y no repetidos: ${i.vistos.length}\nAvisos que se quedan fuera, con su motivo: ${i.fuera.length}\n${gasto}${i.puertos_bloqueados.length ? `\n${avisoPuertos(i.puertos_bloqueados)}.` : ''}\nInforme: ${path.resolve(dir, 'informe.md')}`);
     return { informe: i, dir, corte: r.corte, interrumpida: interrumpida() };
   } catch (e) { if (interrumpida()) return { interrumpida: true }; throw e; } finally { for (const c of cierres.reverse()) try { await c(); } catch (e) { decir(`Al cerrar: ${e.message}`); } }
 }

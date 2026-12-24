@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { cobertura, coberturaEnTexto, leerPasada, literal } from './cobertura.mjs';
 import { pedirCopia } from './copia.mjs';
 import { ejecutar, validarGuion } from './motor/guion.mjs';
-import { exigirLocal, Limite, Tope } from './motor/limites.mjs';
+import { avisoPuertos, exigirLocal, Limite, Tope } from './motor/limites.mjs';
 import { lanzarNavegador } from './motor/navegador.mjs';
 import { usoDe } from './registros.mjs';
 
@@ -23,13 +23,13 @@ export const AVISO_VISTO = 'Lo vio el agente y no supo repetirlo. No está compr
 const GRAVEDADES = ['grave', 'media', 'leve'], INTERRUMPIDO = 'sin comprobar: se interrumpió la pasada';
 
 // Qué ha pasado con un aviso: { entra, motivo, pruebas }.
-async function comprobar({ h, conf, tope, navegador, captura, senal }) {
+async function comprobar({ h, conf, tope, navegador, captura, senal, alBloquear }) {
   const mal = validarGuion(h.guion), pruebas = []; if (mal) return { motivo: `el guion está mal escrito: ${mal}`, pruebas };
   for (let i = 0; i < VECES; i++) {
     if (senal?.aborted) return { motivo: INTERRUMPIDO, pruebas };
     let copia; try { copia = await pedirCopia(conf.fabrica); } catch (e) { return { motivo: `sin comprobar: no se ha podido arrancar una copia de la aplicación (${e.message})`, pruebas }; }
     try {
-      const r = await ejecutar({ navegador, url: copia.url, guion: h.guion, tope, captura: pruebas.some((x) => x.resultado !== 'pasa') ? undefined : captura });
+      const r = await ejecutar({ navegador, url: copia.url, guion: h.guion, tope, puertos: conf.puertos, alBloquear, captura: pruebas.some((x) => x.resultado !== 'pasa') ? undefined : captura });
       pruebas.push({ resultado: r.resultado, paso: r.paso, motivo: r.motivo });
       if (r.malEscrito) return { motivo: `el guion está mal escrito: ${r.motivo}`, pruebas };
     } catch (e) { if (senal?.aborted) return { motivo: INTERRUMPIDO, pruebas }; return { motivo: `sin comprobar: ${e instanceof Limite ? `se alcanzó el tope del cierre, ${e.message}` : `error del tester, no de la aplicación: ${e.message}`}`, limite: e instanceof Limite, pruebas }; } finally { await copia.soltar(); }
@@ -55,7 +55,7 @@ export async function cerrarPasada({ dir, acciones = TOPE.acciones, minutos = TO
   exigirLocal(conf.fabrica);
   const estado = JSON.parse(readFileSync(`${dir}/estado.json`, 'utf8')), registro = leerPasada(dir), inicio = Date.now();
   const tope = new Tope({ acciones, ms: minutos * 60000 }), navegador = prestado ?? await lanzarNavegador();
-  const fallos = [], fuera = []; let agotado = null;
+  const fallos = [], fuera = [], bloqueados = new Set(estado.puertos_bloqueados), alBloquear = (puerto) => bloqueados.add(puerto); let agotado = null;
   const cortar = () => { navegador.close().catch(() => {}); }; senal?.addEventListener('abort', cortar);     // así no espera a que acabe el guion que va
   mkdirSync(`${dir}/capturas`, { recursive: true });
   try {
@@ -65,7 +65,7 @@ export async function cerrarPasada({ dir, acciones = TOPE.acciones, minutos = TO
       if (senal?.aborted) agotado = INTERRUMPIDO;
       if (agotado) { fuera.push({ ...ficha, motivo: agotado, pruebas: [] }); continue; }
       const captura = `capturas/cierre-${h.id}.png`; rmSync(`${dir}/${captura}`, { force: true });
-      const r = await comprobar({ h, conf, tope, navegador, captura: `${dir}/${captura}`, senal });
+      const r = await comprobar({ h, conf, tope, navegador, captura: `${dir}/${captura}`, senal, alBloquear });
       if (r.limite) agotado = r.motivo;
       if (r.entra) fallos.push({ ...ficha, medido: r.pruebas[0], pruebas: r.pruebas, dudas: dudas(h, r.pruebas), captura: existsSync(`${dir}/${captura}`) ? captura : null }); else fuera.push({ ...ficha, motivo: r.motivo, pruebas: r.pruebas });
     }
@@ -74,7 +74,7 @@ export async function cerrarPasada({ dir, acciones = TOPE.acciones, minutos = TO
   const informe = { pasada: conf.id, aplicacion: conf.descripcion, avisos: [AVISO_DECIDE, AVISO_CHROMIUM],
     agente: { ...(uso ?? usoDe(registros, conf.id)), corte, acciones: Object.values(estado.gastadas).reduce((a, b) => a + b, 0), tope_acciones: conf.acciones, minutos: Math.round((registro.at(-1)?.t ?? 0) / 6000) / 10, tope_minutos: conf.minutos },
     cierre: { acciones: tope.gastadas, tope_acciones: acciones, minutos: Math.round((Date.now() - inicio) / 6000) / 10, tope_minutos: minutos },
-    fallos, vistos: estado.vistos ?? [], fuera, seguridad: estado.seguridad.map((x) => x.texto), cobertura: cobertura(registro) };
+    puertos_bloqueados: [...bloqueados].sort((a, b) => a - b), fallos, vistos: estado.vistos ?? [], fuera, seguridad: estado.seguridad.map((x) => x.texto), cobertura: cobertura(registro) };
   writeFileSync(`${dir}/informe.json`, JSON.stringify(informe, null, 1)); writeFileSync(`${dir}/informe.md`, enTexto(informe));
   return informe;
 }
@@ -87,6 +87,7 @@ export function enTexto(i) {
     `- **Tokens:** ${a.tokens ? `${a.minimo ? 'al menos ' : ''}${num(a.tokens.nuevos)} nuevos, ${num(a.tokens.salida)} de salida y ${num(a.tokens.releidos)} releídos` : `no se han podido leer: ${a.falta}`}`,
     `- **Comprobación sin modelo:** ${i.cierre.acciones} acciones de ${i.cierre.tope_acciones} y ${num(i.cierre.minutos)} minutos de ${i.cierre.tope_minutos}`, '', '## Fallos', '');
   if (a.corte) l.splice(l.indexOf('## Fallos'), 0, `**Ojo:** el agente no terminó su trabajo: ${linea(a.corte)}. Este informe sale de lo que dejó apuntado.`, '');
+  if (i.puertos_bloqueados.length) l.splice(l.indexOf('## Fallos'), 0, `**Ojo:** ${avisoPuertos(i.puertos_bloqueados)}.`, '');
   if (!i.fallos.length) l.push('Ninguno.', '');
   for (const f of i.fallos) {
     const m = f.medido;

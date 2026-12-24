@@ -3,11 +3,13 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pedirCopia } from '../sistema/copia.mjs';
-import { crearFabrica } from '../sistema/copias.mjs';
+import { crearFabrica, puertoLibre } from '../sistema/copias.mjs';
 import { descendientes } from '../sistema/procesos.mjs';
 import { hasta, vivosCon } from './api-falsa.mjs';
 
@@ -70,6 +72,26 @@ test('si no arranca se dice por qué, con lo último que escribió, y no queda n
 });
 test('{puerto} en la orden, para la que no mira PORT', async () => con({ orden: `node -e "require('http').createServer((q,r)=>r.end('hola')).listen({puerto})"` }, async (f) => { assert.equal(await (await fetch((await f.nueva()).url)).text(), 'hola'); }));
 
+// Una aplicación que, antes de escuchar, avisa al test de qué puerto le ha tocado. `alAvisar` puede quedárselo antes que ella.
+async function conAviso(alAvisar, obra, luego = '') {
+  const vistos = [], cogidos = [], coger = (puerto, host) => new Promise((ok, mal) => { const s = net.createServer((c) => c.destroy()).on('error', mal).listen(puerto, host, ok); cogidos.push(s); });
+  const aviso = http.createServer(async (pet, res) => { const puerto = Number(pet.url.slice(1)); vistos.push(puerto); await alAvisar({ puerto, vez: vistos.length, coger }); res.end(); }); await new Promise((ok) => aviso.listen(0, '127.0.0.1', ok));
+  const dir = mkdtempSync(path.join(base, 'aviso-')); writeFileSync(path.join(dir, 's.mjs'), `import http from 'node:http'; await (await fetch('http://127.0.0.1:${aviso.address().port}/' + process.env.PORT)).text(); ${luego}\nhttp.createServer((_, r) => r.end('soy la buena')).listen(process.env.PORT, '127.0.0.1');`);
+  try { return await con({ carpeta: dir, orden: `node s.mjs ${marca}` }, (f) => obra(f, vistos)); } finally { for (const s of [aviso, ...cogidos]) await new Promise((ok) => { s.close(ok); s.closeAllConnections?.(); }); }
+}
+test('si otro coge el puerto antes que la aplicación, la copia arranca en otro', async () => conAviso(({ puerto, vez, coger }) => (vez <= 2 ? coger(puerto, '127.0.0.1') : null), async (f, vistos) => {
+  const c = await f.nueva(); assert.equal(vistos.length, 3); assert.equal(new Set(vistos).size, 3); assert.equal(Number(new URL(c.url).port), vistos[2]); assert.equal(await (await fetch(c.url)).text(), 'soy la buena'); assert.equal(f.vivas().length, 1);
+}));
+test('se reintenta tres veces y no más, y al final se enseña el error de la aplicación', async () => conAviso(({ puerto, coger }) => coger(puerto, '127.0.0.1'), async (f, vistos) => { await assert.rejects(f.nueva(), /no arranca[^]*EADDRINUSE/); assert.equal(vistos.length, 4); }));
+test('si la aplicación falla por otra causa no se reintenta, aunque sea por otro puerto cogido', async () => {
+  await conAviso(() => {}, async (f, vistos) => { await assert.rejects(f.nueva(), /código 3/); assert.equal(vistos.length, 1); }, 'process.exit(3);');
+  const suyo = net.createServer(); await new Promise((ok) => suyo.listen(0, '127.0.0.1', ok));
+  try { await conAviso(() => {}, async (f, vistos) => { await assert.rejects(f.nueva(), new RegExp(`EADDRINUSE[^]*${suyo.address().port}`)); assert.equal(vistos.length, 1); }, `http.createServer().listen(${suyo.address().port}, '127.0.0.1'); await new Promise((ok) => setTimeout(ok, 5000));`); } finally { suyo.close(); }
+});
+test('un puerto donde ya contesta alguien no se usa, ni en 127.0.0.1 ni en ::1', async () => {
+  const de = (host) => new Promise((ok) => { const s = http.createServer((_, r) => r.end('soy otro')).on('error', () => ok(null)).listen(0, host, () => ok(s)); }), otros = (await Promise.all(['127.0.0.1', '::1'].map(de))).filter(Boolean), bueno = await puertoLibre();
+  try { const l = [...otros.map((s) => s.address().port), bueno]; assert.equal(await puertoLibre(() => l.shift()), bueno); assert.equal(l.length, 0); } finally { for (const s of otros) s.close(); }
+});
 test('en Windows se sigue a los hijos aunque su padre haya muerto, y no se cierra a quien reutiliza un número', () => {
   const p = (pid, padre, nacido) => ({ pid, padre, nacido }), de = (l, desde = 10000) => descendientes(l, 5, desde).sort((a, b) => a - b);
   assert.deepEqual(de([p(5, 1, 9990), p(6, 5, 10100), p(7, 6, 10200), p(8, 1, 10300)]), [5, 6, 7]);

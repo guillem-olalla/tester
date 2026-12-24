@@ -48,7 +48,7 @@ Lleva un tope bajo, 80 acciones y 15 minutos. Al acabar dice dónde está el inf
 
 ## Con tu aplicación
 
-> **No puede apuntar a datos reales.** El agente borra, rompe y escribe todo lo que alcanza. Dale una base de datos, unas cuentas y unas claves que puedas perder. Las copias no llevan tus archivos `.env` ni tus variables de entorno, pero si la dirección de un servicio real está escrita en tu código, la aplicación la usará.
+> **No puede apuntar a datos reales.** El agente borra, rompe y escribe todo lo que alcanza. Dale una base de datos, unas cuentas y unas claves que puedas perder. Las copias no llevan tus archivos `.env` ni tus variables de entorno, pero **todo lo demás de la carpeta se copia, también los archivos de claves con otro nombre**, como un JSON de credenciales, y la aplicación los usará. Lo mismo pasa con la dirección de un servicio real escrita en tu código.
 
 Una sola orden, con la carpeta y la orden que arranca la aplicación:
 
@@ -58,10 +58,13 @@ node sistema/probar.mjs --carpeta ../mi-app --orden "npm start" --descripcion "P
 
 - **Cada copia** arranca en su propia carpeta temporal y en un puerto libre, que va en la variable `PORT`. Si tu aplicación no mira `PORT`, pon `{puerto}` en la orden: `--orden "npx vite --port {puerto}"`.
 - **Las dependencias tienen que estar ya instaladas** en la carpeta. Se copia entera cada vez, con `node_modules`.
-- **Lo que una copia no lleva nunca:** los archivos `.env`, `.env.*` o `*.env`, la carpeta `.git` y los enlaces que llevan fuera de la carpeta. La orden dice qué ha dejado fuera.
+- **Lo que una copia no lleva nunca:** los archivos `.env`, `.env.*` o `*.env`, la carpeta `.git` y los enlaces que llevan fuera de la carpeta. La orden dice qué ha dejado fuera. Todo lo demás entra, así que saca antes de la carpeta las credenciales de verdad, o cámbialas por unas de prueba con `--datos`.
 - **Lo que recibe la aplicación:** `PATH`, el idioma, la zona horaria y poco más. Su carpeta personal es otra, nueva y vacía. Si tu orden depende de la tuya (nvm, corepack), pon `HOME` en `--variables`.
+- **El navegador solo abre la copia.** Si tu aplicación necesita algo más de esta máquina, como una API en otro puerto, añádelo: `--puertos 4000,5000`. Por defecto, ninguno. Lo que haya en esos puertos no es una copia: el agente puede cambiarlo o borrarlo, y no se reinicia entre una comprobación y otra. Si algo pide un puerto que no está en la lista, se bloquea, y la orden y el informe dicen cuál.
 - **Los datos de prueba se dan aparte:** `--variables prueba.env` para variables de entorno, con un `NOMBRE=valor` por línea, y `--datos carpeta` para archivos que se ponen encima de cada copia.
 - **Las copias se cierran** con todos sus procesos en cuanto dejan de usarse, y también si pulsas Ctrl+C o algo falla. Si la interrumpes, lo que el agente tenía apuntado sale igual en el informe, como sin comprobar. Un proceso que se separa a propósito, como un demonio o un contenedor de Docker, lo tienes que cerrar tú.
+
+El límite de los puertos vale también con `--fabrica`, que viene debajo, y en la comprobación final.
 
 Más opciones: `--modelo`, `--acciones`, `--minutos`, `--arranque` e `--id`. Las explica `node sistema/probar.mjs --ayuda`. El modelo por defecto es `opus`.
 
@@ -92,7 +95,7 @@ Antes de empezar, la orden dice el modelo y los topes. Al acabar, los tokens. La
 ## Límites
 
 **De lo que puede hacer, en código:**
-- El navegador solo abre direcciones de esta máquina y no puede sacar nada fuera.
+- El navegador solo abre la copia que se prueba y los puertos que añadas con `--puertos`. No llega a otras aplicaciones de esta máquina ni a nada de fuera. Esto limita al navegador, no al servidor de tu aplicación, que se conecta a lo que quiera.
 - Hay un tope de acciones y de tiempo, y otro para la comprobación.
 - El agente arranca en una carpeta vacía, sin tu `CLAUDE.md`, memoria, hooks, skills ni servidores MCP. Solo puede ejecutar su herramienta y mirar sus capturas. Lo demás se deniega sin preguntar. Si tu organización administra los ajustes de Claude Code, esos siguen valiendo.
 - Tu aplicación no está encerrada: corre con tu usuario, igual que cuando la arrancas tú. Por eso no puede apuntar a datos reales.
@@ -112,7 +115,7 @@ Con tres aplicaciones inventadas, 48 fallos metidos a propósito y 13 trampas, q
 | Pulsar al azar | 6, 8 y 7 | 4, 9 y 2 |
 | **El agente** | **44, 40 y 40** | 3, 2 y 4 |
 
-**Estas cifras son de la versión anterior.** Desde entonces el agente puede esperar más tiempo y apuntar lo que no ha sabido repetir, y se lanza de otra manera. No se ha vuelto a medir. Además, las aplicaciones y los fallos los escribió la misma sesión que escribió la herramienta: la nota puede ser optimista. Todas las rondas, también las malas, están en [`mediciones/`](mediciones/README.md).
+**Estas cifras son de la versión anterior.** Desde entonces el agente puede esperar más tiempo y apuntar lo que no ha sabido repetir, su navegador solo abre la copia y se lanza de otra manera. No se ha vuelto a medir. Además, las aplicaciones y los fallos los escribió la misma sesión que escribió la herramienta: la nota puede ser optimista. Todas las rondas, también las malas, están en [`mediciones/`](mediciones/README.md).
 
 Una idea anterior, con cinco agentes que se repartían el trabajo, encontró menos fallos y gastó más. Se queda en el repo como experimento descartado.
 

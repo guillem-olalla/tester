@@ -4,8 +4,11 @@
 //     una copia podría leer o escribir en lo que es de verdad.
 //   - La aplicación no recibe las variables de entorno de la persona: solo las de HEREDADAS, que hacen falta para arrancar.
 //     Su carpeta personal y la temporal son otras, vacías y de esa copia.
+//   - Antes de arrancar se mira que en su puerto no contesta nadie, para no dar por buena la aplicación de otro. Si aun así
+//     otro se lo queda antes que la aplicación, se empieza de nuevo con otro puerto, hasta tres veces.
 //   - Los datos de prueba se dan aparte: `variables` son variables de entorno y `datos` es una carpeta que se pone encima.
 import { spawn } from 'node:child_process';
+import { randomInt } from 'node:crypto';
 import { closeSync, constants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { copyFile } from 'node:fs/promises';
 import http from 'node:http';
@@ -54,14 +57,27 @@ export function entorno({ dir, puerto, variables = {}, de = process.env }) {
   return { ...suyas, HOME: casa, ...(WINDOWS ? { USERPROFILE: casa } : {}), TMPDIR: tmp, TEMP: tmp, TMP: tmp, BROWSER: 'none', HOST: '127.0.0.1', ...variables, PORT: String(puerto) };
 }
 
-const puertoLibre = () => new Promise((ok, mal) => { const s = net.createServer().on('error', mal).listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+// Un puerto es de alguien si contesta o si no se puede coger, en IPv4 o en IPv6. Puede no haber IPv6: eso no lo ocupa nadie.
+const contestaAlguien = (puerto, host) => new Promise((ok) => { const c = net.connect({ port: puerto, host }), di = (x) => { c.destroy(); ok(x); }; c.on('connect', () => di(true)).on('error', () => di(false)).setTimeout(1000, () => di(false)); });
+const sePuedeCoger = (puerto, host) => new Promise((ok) => { const s = net.createServer().on('error', (e) => ok(e.code === 'EADDRNOTAVAIL' || e.code === 'EAFNOSUPPORT')).listen({ port: puerto, host, exclusive: true }, () => s.close(() => ok(true))); });
+async function ocupado(puerto) {
+  for (const host of ['127.0.0.1', '::1']) if (await contestaAlguien(puerto, host) || !await sePuedeCoger(puerto, host)) return true;
+  return false;
+}
+// Por debajo de los que reparte el sistema a quien pide «uno cualquiera»: así no se cruza con otros programas que piden el suyo.
+const alAzar = () => randomInt(20000, 32768);
+export async function puertoLibre(elegir = alAzar) {
+  for (let i = 0; i < 100; i++) { const p = elegir(); if (!await ocupado(p)) return p; }
+  throw new Error('no encuentro un puerto libre en esta máquina');
+}
 
 // Espera a que la aplicación conteste algo, lo que sea. Hay servidores que solo escuchan en ::1.
-async function contesta(puerto, plazo) {
-  for (const url of [`http://127.0.0.1:${puerto}/`, `http://[::1]:${puerto}/`]) try { const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(plazo) }); await r.body?.cancel(); return url; } catch { /* todavía no */ }
+async function contesta(puerto, plazo, senal) {
+  for (const url of [`http://127.0.0.1:${puerto}/`, `http://[::1]:${puerto}/`]) try { const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.any([AbortSignal.timeout(plazo), senal]) }); await r.body?.cancel(); return url; } catch { /* todavía no */ }
   return null;
 }
 
+const REINTENTOS = 3;
 export async function crearFabrica({ carpeta, orden, variables, datos, arranque = 60, vigilante }) {
   for (const [que, c] of [['carpeta', carpeta], ['datos', datos]]) if (c !== undefined && !(existsSync(c) && lstatSync(realpathSync(c)).isDirectory())) throw new Error(`no existe la carpeta de --${que}: ${c}`);
   if (!orden?.trim()) throw new Error('falta la orden que arranca la aplicación, por ejemplo --orden "npm start"');
@@ -69,7 +85,8 @@ export async function crearFabrica({ carpeta, orden, variables, datos, arranque 
   vigilante?.abre(raiz);
   if (path.resolve(raiz).startsWith(realpathSync(carpeta) + path.sep) || realpathSync(raiz).startsWith(realpathSync(carpeta) + path.sep)) { rmSync(raiz, { recursive: true, force: true }); throw new Error('la carpeta de la aplicación contiene la carpeta temporal del sistema: elige una más concreta'); }
 
-  function nueva() { const p = arrancar(); enCurso.add(p); p.catch(() => {}).finally(() => enCurso.delete(p)); return p; }
+  async function insistir() { for (let otras = REINTENTOS; ; otras--) try { return await arrancar(); } catch (e) { if (!e.puertoDeOtro || !otras) throw e; } }
+  function nueva() { const p = insistir(); enCurso.add(p); p.catch(() => {}).finally(() => enCurso.delete(p)); return p; }
   async function arrancar() {
     if (cerrada) throw new Error('la fábrica ya está cerrada');
     const id = String(++n), dir = path.join(raiz, id), app = path.join(dir, path.basename(realpathSync(carpeta)) || 'app'), registro = path.join(dir, 'salida.log');
@@ -79,13 +96,15 @@ export async function crearFabrica({ carpeta, orden, variables, datos, arranque 
     // La entrada se deja abierta: hay servidores de desarrollo que se apagan si se les cierra.
     const hijo = spawn(orden.replaceAll('{puerto}', String(puerto)), { shell: true, cwd: app, env: entorno({ dir, puerto, variables }), stdio: ['pipe', salida, salida], ...aparte });
     closeSync(salida); hijo.stdin.on('error', () => {}); c.pid = hijo.pid; c.desde = Date.now(); vivas.set(id, c); if (c.pid) vigilante?.abre(c.pid);
-    let fin = null; hijo.on('exit', (codigo, senal) => { fin ??= `se ha cerrado al arrancar (${senal ?? `código ${codigo}`})`; }); hijo.on('error', (e) => { fin ??= e.message; });
+    let fin = null; const parado = new AbortController(), acabar = (x) => { fin ??= x; parado.abort(); };      // si se cierra, no se sigue esperando a que conteste
+    hijo.on('exit', (codigo, senal) => acabar(`se ha cerrado al arrancar (${senal ?? `código ${codigo}`})`)); hijo.on('error', (e) => acabar(e.message));
     const hasta = Date.now() + arranque * 1000;
-    while (!fin && !cerrada && Date.now() < hasta) { c.url = await contesta(puerto, Math.max(1000, hasta - Date.now())); if (c.url) break; await dormir(100); }
+    while (!fin && !cerrada && Date.now() < hasta) { c.url = await contesta(puerto, Math.max(1000, hasta - Date.now()), parado.signal); if (c.url) break; await dormir(100); }
     if (!c.url || fin || cerrada) {
       const porque = cerrada ? 'se ha interrumpido' : fin, ultimo = existsSync(registro) ? readFileSync(registro, 'utf8').trim().split('\n').slice(-15).join('\n') : '';
-      await cerrarCopia(id);
-      throw new Error(`la aplicación no arranca con «${orden}»: ${porque ?? `en ${arranque} segundos no ha contestado en el puerto ${puerto}. Tiene que escuchar en el de la variable PORT; si no la mira, pon {puerto} en la orden, por ejemplo --orden "npx vite --port {puerto}"`}${ultimo ? `\nLo último que ha escrito:\n${ultimo}` : ''}`);
+      await cerrarCopia(id);                                   // lo suyo ya no está: si el puerto sigue cogido, es de otro
+      const puertoDeOtro = Boolean(fin) && !cerrada && await ocupado(puerto);
+      throw Object.assign(new Error(`la aplicación no arranca con «${orden}»: ${porque ?? `en ${arranque} segundos no ha contestado en el puerto ${puerto}. Tiene que escuchar en el de la variable PORT; si no la mira, pon {puerto} en la orden, por ejemplo --orden "npx vite --port {puerto}"`}${ultimo ? `\nLo último que ha escrito:\n${ultimo}` : ''}`), { puertoDeOtro });
     }
     return c;
   }

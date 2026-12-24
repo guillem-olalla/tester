@@ -10,7 +10,7 @@ import { pedirCopia } from './copia.mjs';
 import { HERRAMIENTA, socketDe } from './enlace.mjs';
 import { lanzarNavegador, Sesion, Imposible } from './motor/navegador.mjs';
 import { ejecutar, renglon, validarGuion } from './motor/guion.mjs';
-import { exigirLocal, Tope, Limite } from './motor/limites.mjs';
+import { avisoPuertos, exigirLocal, Tope, Limite } from './motor/limites.mjs';
 import { SelectorMalo } from './motor/selector.mjs';
 import { medirMapa } from './medidas.mjs';
 
@@ -37,6 +37,8 @@ export class Pasada {
     this.estado = existsSync(`${dir}/estado.json`) ? JSON.parse(readFileSync(`${dir}/estado.json`, 'utf8')) : { gastadas: {}, hallazgos: [], mapa: null, seguridad: [], n: 0, inicio: Date.now() };
     const total = Object.values(this.estado.gastadas).reduce((a, b) => a + b, 0);
     this.tope = new Tope({ acciones: this.conf.acciones, ms: this.conf.minutos * 60000, gastadas: total, inicio: this.estado.inicio });
+    // Lo que puede abrir el navegador además de la copia, y qué puertos locales se le han negado: sale en el informe.
+    this.valla = { puertos: this.conf.puertos, alBloquear: (puerto) => { const l = this.estado.puertos_bloqueados ??= []; if (!l.includes(puerto)) { l.push(puerto); this.guardar(); } } };
     for (const d of ['capturas', 'pantallas']) mkdirSync(`${dir}/${d}`, { recursive: true });
   }
 
@@ -62,7 +64,7 @@ export class Pasada {
     if (s && !nueva) return s;
     await s?.cerrar(); await s?.copia?.soltar();
     const copia = await this.copia();
-    s = await new Sesion({ navegador: this.navegador, url: copia.url, tope: this.topeDe(agente) }).abrir(); s.copia = copia;
+    s = await new Sesion({ navegador: this.navegador, url: copia.url, tope: this.topeDe(agente), ...this.valla }).abrir(); s.copia = copia;
     s.numero = (this.sesiones.get(agente)?.numero ?? 0) + 1; this.sesiones.set(agente, s);
     await this.registrar(agente, `${agente}/${s.numero}`)({ a: 'ir', url: s.base }, s, await s.hacer({ a: 'ir', url: s.base }));
     return s;
@@ -114,7 +116,7 @@ export class Pasada {
     const salidas = [];
     for (let i = 0; i < veces; i++) {
       const sesion = `${agente}/guion-${++this.estado.n}`, copia = await this.copia();
-      try { salidas.push(await ejecutar({ navegador: this.navegador, url: copia.url, guion, tope: this.topeDe(agente), alActuar: this.registrar(agente, sesion), captura: i === 0 ? captura : undefined })); } finally { await copia.soltar(); }
+      try { salidas.push(await ejecutar({ navegador: this.navegador, url: copia.url, guion, tope: this.topeDe(agente), ...this.valla, alActuar: this.registrar(agente, sesion), captura: i === 0 ? captura : undefined })); } finally { await copia.soltar(); }
     }
     this.guardar();
     return salidas;
@@ -291,6 +293,7 @@ function enTexto(p) {
   const l = [`# Informe del tester`, '', p.conf.descripcion, '', resumen, ''];
   for (const g of GRAVEDADES) for (const f of fallos.filter((x) => x.gravedad === g)) l.push(`## ${f.id} · ${g} · ${f.categoria} · ${f.titulo}`, '', '**Pasos**', '', ...[f.pasos ?? []].flat().map((x, i) => `${i + 1}. ${x}`), '', `**Se esperaba:** ${f.esperado}`, '', `**Pasó:** ${f.ocurrido}`, '', `**Captura:** \`${f.captura}\``, '', '**Guion** (falla ahora; al arreglarlo tiene que pasar)', '', '```json', JSON.stringify(f.guion), '```', '');
   l.push('## Lo que no se ha podido probar', '', ...(no_probado.length ? no_probado.map((x) => `- ${x}`) : ['- Nada que añadir.']), '');
+  if (p.estado.puertos_bloqueados?.length) l.push(avisoPuertos(p.estado.puertos_bloqueados), '');
   if (p.estado.vistos?.length) l.push('## Visto y no repetido', '', ...p.estado.vistos.map((v) => `- ${v.titulo}: ${v.ocurrido} (\`${v.captura}\`)`), '');
   if (p.estado.seguridad.length) l.push('## Visto de seguridad, sin probar', '', ...p.estado.seguridad.map((x) => `- ${x.texto}`), '');
   return l.join('\n');

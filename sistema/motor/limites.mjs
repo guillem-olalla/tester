@@ -1,13 +1,15 @@
 // Los límites del tester, en código (encargo, punto 5). Todo lo que sale del navegador pasa por aquí:
-//   - exigirLocal: solo direcciones de esta máquina. Se usa al arrancar, en cada navegación y en la puerta.
+//   - exigirLocal: solo direcciones de esta máquina. Se usa al arrancar y dentro de la puerta.
 //   - Puerta: el proxy por el que va TODO el tráfico de una sesión del navegador (páginas, service workers,
-//     websockets). Deja pasar lo local y rechaza y apunta el resto. También simula la red lenta, cortada o con error.
+//     websockets). Solo deja pasar lo que va a la copia que se prueba y a los puertos que la persona haya añadido, y
+//     rechaza y apunta el resto. Cada navegación que se pide pasa antes por la misma regla. También simula la red lenta, cortada o con error.
 //   - Tope: acciones y tiempo máximos de una pasada. Se cuenta antes de actuar, así que nunca se pasa.
 // test/limites.test.mjs prueba cada uno, y test/mutacion.mjs comprueba que esa prueba falla si se quita el control.
 import http from 'node:http';
 import net from 'node:net';
 
 export class Limite extends Error {}
+export class Fuera extends Limite {}                          // una dirección que no se puede abrir: no se ha agotado nada
 
 export function esLocal(url) {
   const anfitrion = url.hostname.toLowerCase();
@@ -16,11 +18,19 @@ export function esLocal(url) {
 
 export function exigirLocal(direccion, base) {
   let url;
-  try { url = new URL(direccion, base); } catch { throw new Limite(`dirección no válida: ${String(direccion).slice(0, 80)}`); }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Limite(`solo se abre http o https, no ${url.protocol}`);
-  if (!esLocal(url)) throw new Limite(`solo direcciones de esta máquina, no ${url.hostname}`);
+  try { url = new URL(direccion, base); } catch { throw new Fuera(`dirección no válida: ${String(direccion).slice(0, 80)}`); }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Fuera(`solo se abre http o https, no ${url.protocol}`);
+  if (!esLocal(url)) throw new Fuera(`solo direcciones de esta máquina, no ${url.hostname}`);
   return url;
 }
+
+// Los puertos de --puertos: «4000,5000».
+export function leerPuertos(t) {
+  const l = String(t ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (l.some((x) => !/^\d{1,5}$/.test(x) || Number(x) < 1 || Number(x) > 65535)) throw new Error(`--puertos lleva números de puerto separados por comas, por ejemplo --puertos 4000,5000, y no «${t}»`);
+  return [...new Set(l.map(Number))];
+}
+export const avisoPuertos = (l) => `Se ha bloqueado lo que iba a ${l.length === 1 ? 'otro puerto' : 'otros puertos'} de esta máquina: ${l.join(', ')}. El navegador solo abre la copia que se prueba. Si tu aplicación necesita ${l.length === 1 ? 'ese puerto' : 'alguno'}, repite con --puertos ${l.join(',')}`;
 
 export class Tope {
   constructor({ acciones, ms, gastadas = 0, inicio = Date.now() }) {
@@ -37,8 +47,27 @@ export class Tope {
 
 const NORMAL = { modo: 'normal' };
 
+// localhost, 127.0.0.1 y [::1] son la misma máquina: lo que distingue a una aplicación de otra es el puerto.
+const LA_MISMA = new Set(['localhost', '127.0.0.1', '[::1]']), puertoDe = (url) => Number(url.port || (url.protocol === 'https:' ? 443 : 80));
+
+// `url` es la de la copia y `puertos`, los que ha añadido la persona. Sin copia no pasa nada. `alBloquear(puerto)` se llama
+// cuando algo pide un puerto local que no está, para poder decirlo.
 export class Puerta {
-  constructor() { this.red = NORMAL; this.bloqueadas = []; this.conexiones = new Set(); }
+  constructor({ url, puertos = [], alBloquear = () => {} } = {}) {
+    this.red = NORMAL; this.bloqueadas = []; this.conexiones = new Set(); this.copia = url ? exigirLocal(url) : null; this.puertos = new Set(puertos); this.alBloquear = alBloquear;
+  }
+
+  admite(url) {
+    const puerto = puertoDe(url), misma = LA_MISMA.has(url.hostname);
+    return (misma && this.puertos.has(puerto)) || Boolean(this.copia && puerto === puertoDe(this.copia) && (url.hostname === this.copia.hostname || (misma && LA_MISMA.has(this.copia.hostname))));
+  }
+
+  exigir(direccion, base) {
+    const url = exigirLocal(direccion, base);
+    if (this.admite(url)) return url;
+    if (LA_MISMA.has(url.hostname)) this.alBloquear(puertoDe(url));
+    throw new Fuera(`el navegador solo abre la copia que se prueba, y ${url.hostname}:${puertoDe(url)} es otra cosa`);
+  }
 
   async abrir() {
     this.servidor = http.createServer((pet, res) => this.#http(pet, res));
@@ -50,18 +79,18 @@ export class Puerta {
     return this;
   }
 
-  async cerrar() { for (const s of this.conexiones) s.destroy(); await new Promise((ok) => this.servidor.close(ok)); }
+  async cerrar() { for (const s of this.conexiones) s.destroy(); if (this.servidor) await new Promise((ok) => this.servidor.close(ok)); }
 
   ponerRed(red) { this.red = red ?? NORMAL; }
   #afecta(ruta) { return this.red.modo !== 'normal' && (!this.red.ruta || ruta.includes(this.red.ruta)); }
 
   #permitida(direccion) {
-    try { return exigirLocal(direccion); } catch { this.bloqueadas.push(String(direccion).slice(0, 200)); return null; }
+    try { return this.exigir(direccion); } catch { this.bloqueadas.push(String(direccion).slice(0, 200)); return null; }
   }
 
   #http(pet, res) {
     const url = this.#permitida(pet.url);
-    if (!url) { res.writeHead(403, { 'x-tester': 'bloqueada' }); return res.end('Bloqueada por el tester: no es local'); }
+    if (!url) { res.writeHead(403, { 'x-tester': 'bloqueada' }); return res.end('Bloqueada por el tester: no es la copia que se prueba'); }
     const afecta = this.#afecta(url.pathname + url.search);
     if (afecta && this.red.modo === 'cortada') return pet.socket.destroy();
     if (afecta && this.red.modo === 'error') {
