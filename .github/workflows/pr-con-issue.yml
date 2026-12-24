@@ -18,10 +18,10 @@ jobs:
     uses: guillem-olalla/revisor-action/.github/workflows/pr-con-issue.yml@bb972d66998e3ae6bc8163dad295349dc2475a11
 
   desde-un-fork:
-    if: github.event.pull_request.head.repo.full_name != github.repository
     # El nombre solo coincide con el de arriba en un fork: en un PR de este repo no puede haber dos checks que se llamen igual.
-    name: ${{ github.event.pull_request.head.repo.full_name != github.repository && 'pr-con-issue / validar' || 'desde un fork' }}
+    # Corre siempre, sin `if`: si se saltara, GitHub enseñaría esta expresión tal cual en lugar del nombre.
+    name: ${{ github.event.pull_request.head.repo.full_name != github.repository && 'pr-con-issue / validar' || 'no viene de un fork' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - run: echo "PR desde un fork, no hace falta issue ni trailers."
+      - run: echo "A un PR desde un fork no se le piden issue ni trailers. A los de este repo se los pide el otro check."
