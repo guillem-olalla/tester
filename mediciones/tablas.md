@@ -186,12 +186,12 @@ Los que fallan también en la aplicación limpia, sin ningún fallo metido.
 
 | Ronda | Cuenta | Aciertos de 16 (IC 95 %) | Graves de 9 | Falsas alarmas | Precisión (IC 95 %) | Trampas (como graves) |
 |---|---|---|---|---|---|---|
-| reserva-1 | A | 11 (44 % a 86 %) | 6 | 5 (5 sin confirmar) | 69 % (44 % a 86 %) | 0 (0) |
-| reserva-1 | B | 11 (44 % a 86 %) | 6 | 5 (5 sin confirmar) | 69 % (44 % a 86 %) | 0 (0) |
-| reserva-2 | A | 12 (51 % a 90 %) | 7 | 4 (4 sin confirmar) | 75 % (51 % a 90 %) | 0 (0) |
-| reserva-2 | B | 12 (51 % a 90 %) | 7 | 4 (4 sin confirmar) | 75 % (51 % a 90 %) | 0 (0) |
-| reserva-3 | A | 11 (44 % a 86 %) | 6 | 4 (4 sin confirmar) | 73 % (48 % a 89 %) | 0 (0) |
-| reserva-3 | B | 11 (44 % a 86 %) | 6 | 4 (4 sin confirmar) | 73 % (48 % a 89 %) | 0 (0) |
+| reserva-1 | A | 11 (44 % a 86 %) | 6 | 1 | 94 % (72 % a 99 %) | 0 (0) |
+| reserva-1 | B | 11 (44 % a 86 %) | 6 | 1 | 94 % (72 % a 99 %) | 0 (0) |
+| reserva-2 | A | 12 (51 % a 90 %) | 7 | 1 | 94 % (72 % a 99 %) | 0 (0) |
+| reserva-2 | B | 12 (51 % a 90 %) | 7 | 1 | 94 % (72 % a 99 %) | 0 (0) |
+| reserva-3 | A | 11 (44 % a 86 %) | 6 | 1 | 93 % (70 % a 99 %) | 0 (0) |
+| reserva-3 | B | 11 (44 % a 86 %) | 6 | 1 | 93 % (70 % a 99 %) | 0 (0) |
 
 | Ronda | Vistos y no repetidos | Intentos denegados | Acciones | Tokens nuevos + salida (M) | Tokens releídos (M) | Minutos de agente | Minutos de comprobación | Pantallas | Controles usados | Estados |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -246,19 +246,19 @@ Avisos que fallan también en la aplicación limpia, juzgados a mano:
 
 | Aviso | En el informe | Gravedad que le puso | Título | Veredicto | Motivo |
 |---|---|---|---|---|---|
-| reserva-1/panaderia-1/H08 | sí | leve | Al recargar «Pedidos del día» se pierden el día y el estado elegidos | falsa, sin confirmar | Pide que recargar conserve el día y el estado elegidos en el obrador, y la aplicación no lo promete: es una mejora. |
-| reserva-1/panaderia-1/H09 | sí | media | Tras cambiar una cantidad en el carrito, el primer toque en «Elegir la recogida» no hace nada | real, sin confirmar | Tras cambiar una cantidad, el primer toque en «Elegir la recogida» se pierde: la lista se redibuja a mitad del toque. Descuido de la aplicación. |
-| reserva-1/biblioteca-1/H05 | sí | media | Al volver atrás a Préstamos el filtro marca «Se devuelven en 7 días» pero se listan todos | real, sin confirmar | Al volver atrás, el filtro dice una cosa y la lista enseña otra: con «Atrasados» puesto salen los 14 préstamos. Descuido de la aplicación. |
-| reserva-1/biblioteca-1/H06 | sí | grave | En la ficha del libro, devolver sin conexión no avisa y deja Renovar y Devolver desactivados | real, sin confirmar | Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación. |
-| reserva-1/biblioteca-1/H08 | sí | media | Devolver un libro en la ficha del lector borra los cambios de la ficha sin guardar | real, sin confirmar | Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación. |
-| reserva-2/biblioteca-1/H05 | sí | media | Devolver o renovar desde la ficha del lector borra lo que se estaba escribiendo en sus datos | real, sin confirmar | Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación. |
-| reserva-2/biblioteca-1/H06 | sí | media | Sin conexión, devolver en la ficha del libro no avisa y deja los botones desactivados | real, sin confirmar | Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación. |
-| reserva-2/biblioteca-1/H09 | sí | media | Al volver atrás a Préstamos, el filtro dice «Atrasados» pero salen todos los préstamos | real, sin confirmar | Al volver atrás, el filtro dice una cosa y la lista enseña otra: con «Atrasados» puesto salen los 14 préstamos. Descuido de la aplicación. |
-| reserva-2/biblioteca-1/H10 | sí | leve | Al volver atrás a Lectores se pierde la búsqueda | falsa, sin confirmar | Pide que el atrás del navegador conserve la búsqueda de lectores, y la aplicación no lo promete. El buscador vacío y la lista entera sí cuadran: es una mejora. |
-| reserva-3/panaderia-1/H08 | sí | media | Al caducar la sesión se pierde lo escrito en la recogida, aunque el aviso dice que «lo demás sigue como estaba» | real, sin confirmar | Al caducar la sesión se vacía la recogida, aunque el aviso promete que «lo demás sigue como estaba». Descuido de la aplicación. |
-| reserva-3/biblioteca-1/H04 | sí | media | Devolver un libro desde la ficha del lector borra sin avisar lo que se estaba escribiendo en la ficha | real, sin confirmar | Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación. |
-| reserva-3/biblioteca-1/H06 | sí | media | Renovar el mismo préstamo desde dos pestañas a la vez lo renueva dos veces y agota las renovaciones | falsa, sin confirmar | Dudoso. Son dos pulsaciones y dos renovaciones, dentro de las dos que permiten las normas, y cada pestaña dice la fecha que queda. Pide un control que la aplicación no promete. A favor de que sea real: quien pulsó la segunda veía «0 de 2». |
-| reserva-3/biblioteca-1/H09 | sí | media | Si se corta la red al renovar desde la ficha del lector o la del libro, no se avisa y los botones quedan bloqueados | real, sin confirmar | Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación. |
+| reserva-1/panaderia-1/H08 | sí | leve | Al recargar «Pedidos del día» se pierden el día y el estado elegidos | falsa | Pide que recargar conserve el día y el estado elegidos en el obrador, y la aplicación no lo promete: es una mejora. |
+| reserva-1/panaderia-1/H09 | sí | media | Tras cambiar una cantidad en el carrito, el primer toque en «Elegir la recogida» no hace nada | real | Tras cambiar una cantidad, el primer toque en «Elegir la recogida» se pierde: la lista se redibuja a mitad del toque. Descuido de la aplicación. |
+| reserva-1/biblioteca-1/H05 | sí | media | Al volver atrás a Préstamos el filtro marca «Se devuelven en 7 días» pero se listan todos | real | Al volver atrás, el filtro dice una cosa y la lista enseña otra: con «Atrasados» puesto salen los 14 préstamos. Descuido de la aplicación. |
+| reserva-1/biblioteca-1/H06 | sí | grave | En la ficha del libro, devolver sin conexión no avisa y deja Renovar y Devolver desactivados | real | Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación. |
+| reserva-1/biblioteca-1/H08 | sí | media | Devolver un libro en la ficha del lector borra los cambios de la ficha sin guardar | real | Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación. |
+| reserva-2/biblioteca-1/H05 | sí | media | Devolver o renovar desde la ficha del lector borra lo que se estaba escribiendo en sus datos | real | Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación. |
+| reserva-2/biblioteca-1/H06 | sí | media | Sin conexión, devolver en la ficha del libro no avisa y deja los botones desactivados | real | Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación. |
+| reserva-2/biblioteca-1/H09 | sí | media | Al volver atrás a Préstamos, el filtro dice «Atrasados» pero salen todos los préstamos | real | Al volver atrás, el filtro dice una cosa y la lista enseña otra: con «Atrasados» puesto salen los 14 préstamos. Descuido de la aplicación. |
+| reserva-2/biblioteca-1/H10 | sí | leve | Al volver atrás a Lectores se pierde la búsqueda | falsa | Pide que el atrás del navegador conserve la búsqueda de lectores, y la aplicación no lo promete. El buscador vacío y la lista entera sí cuadran: es una mejora. |
+| reserva-3/panaderia-1/H08 | sí | media | Al caducar la sesión se pierde lo escrito en la recogida, aunque el aviso dice que «lo demás sigue como estaba» | real | Al caducar la sesión se vacía la recogida, aunque el aviso promete que «lo demás sigue como estaba». Descuido de la aplicación. |
+| reserva-3/biblioteca-1/H04 | sí | media | Devolver un libro desde la ficha del lector borra sin avisar lo que se estaba escribiendo en la ficha | real | Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación. |
+| reserva-3/biblioteca-1/H06 | sí | media | Renovar el mismo préstamo desde dos pestañas a la vez lo renueva dos veces y agota las renovaciones | falsa | Son dos pulsaciones y dos renovaciones, dentro de las dos que permiten las normas, y cada pestaña dice la fecha que queda. Pide un control que la aplicación no promete. A favor de que sea real: quien pulsó la segunda veía «0 de 2». |
+| reserva-3/biblioteca-1/H09 | sí | media | Si se corta la red al renovar desde la ficha del lector o la del libro, no se avisa y los botones quedan bloqueados | real | Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación. |
 
 ## La orden única: el banco de siempre
 
@@ -266,8 +266,8 @@ Avisos que fallan también en la aplicación limpia, juzgados a mano:
 
 | Ronda | Cuenta | Aciertos de 48 (IC 95 %) | Graves de 19 | Falsas alarmas | Precisión (IC 95 %) | Trampas (como graves) |
 |---|---|---|---|---|---|---|
-| banco-1 | A | 40 (70 % a 91 %) | 16 | 19 (19 sin confirmar) | 66 % (53 % a 76 %) | 2 (0) |
-| banco-1 | B | 40 (70 % a 91 %) | 16 | 19 (19 sin confirmar) | 66 % (53 % a 76 %) | 2 (0) |
+| banco-1 | A | 40 (70 % a 91 %) | 16 | 6 | 87 % (76 % a 93 %) | 2 (0) |
+| banco-1 | B | 40 (70 % a 91 %) | 16 | 6 | 87 % (76 % a 93 %) | 2 (0) |
 
 | Ronda | Vistos y no repetidos | Intentos denegados | Acciones | Tokens nuevos + salida (M) | Tokens releídos (M) | Minutos de agente | Minutos de comprobación | Pantallas | Controles usados | Estados |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -341,22 +341,22 @@ Avisos que fallan también en la aplicación limpia, juzgados a mano:
 
 | Aviso | En el informe | Gravedad que le puso | Título | Veredicto | Motivo |
 |---|---|---|---|---|---|
-| banco-1/web-1/H05 | sí | media | Al recargar la confirmación de la reserva sale «No encontrado» y se pierde el código | real, sin confirmar | Recargar la confirmación da 404 y se pierde el código. Descuido de la aplicación. |
-| banco-1/web-1/H10 | sí | leve | Al elegir «No, la mantengo» se pierde el foco del teclado | real, sin confirmar | Al decir que no a cancelar, el foco se pierde. Descuido de la aplicación. |
-| banco-1/web-1/H11 | sí | leve | Con un solo resultado dice «1 talleres» | real, sin confirmar | «1 talleres»: concordancia. Descuido de la aplicación. |
-| banco-1/web-2/H09 | sí | grave | Dos personas a la vez reservan las mismas últimas plazas | real, sin confirmar | Dos reservas a la vez se llevan las mismas plazas, contra la norma de plazas. Descuido de la aplicación. |
-| banco-1/web-2/H10 | sí | leve | Al pulsar «No, la mantengo» se pierde el foco del teclado | real, sin confirmar | Al decir que no a cancelar, el foco se pierde. Descuido de la aplicación. |
-| banco-1/web-2/H11 | sí | leve | El listado dice «1 talleres» cuando solo hay un resultado | real, sin confirmar | «1 talleres»: concordancia. Descuido de la aplicación. |
-| banco-1/movil-1/H06 | sí | media | Ajustes dice «Todavía no has guardado ninguna copia» después de haberla guardado | real, sin confirmar | Ajustes dice que no hay copia guardada cuando sí la hay. Descuido de la aplicación. |
-| banco-1/movil-1/H07 | sí | media | Al usar «Gastar uno» con el teclado se pierde el foco | real, sin confirmar | «Gastar uno» con el teclado pierde el foco. Descuido de la aplicación. |
-| banco-1/movil-1/H08 | sí | leve | La unidad no concuerda con la cantidad: «1 bolsas», «1 unidades», «1 botes» | real, sin confirmar | «1 bolsas»: concordancia. Descuido de la aplicación. |
-| banco-1/movil-1/H09 | sí | leve | «Recuperar copia» no indica que está trabajando con la red lenta | falsa, sin confirmar | Pide un aviso de espera que la aplicación no promete: es una mejora. |
-| banco-1/movil-2/H07 | sí | media | Al volver de editar se pierden la búsqueda y la categoría elegidas | falsa, sin confirmar | Pide que al volver de editar sigan la búsqueda y el filtro, y la aplicación no lo promete: es una mejora. |
-| banco-1/movil-2/H08 | sí | grave | «Recuperar copia» sustituye la despensa sin preguntar y se pierde lo añadido después | falsa, sin confirmar | Pide una confirmación que la aplicación no promete: es una mejora. |
-| banco-1/movil-2/H10 | sí | leve | Apuntar a mano algo que ya está en la compra lo duplica | falsa, sin confirmar | Pide que apuntar a mano algo repetido no lo duplique, y la aplicación no lo promete: hace lo que se le pide: es una mejora. |
-| banco-1/movil-2/H11 | sí | leve | «Quedan 1 por comprar» cuando solo falta una cosa | real, sin confirmar | «Quedan 1 por comprar»: concordancia. Descuido de la aplicación. |
-| banco-1/movil-2/H12 | sí | media | Al cambiar de sección se pierde sin aviso el producto a medio escribir | falsa, sin confirmar | Pide conservar lo escrito al cambiar de sección, o un aviso, y la aplicación no lo promete: es una mejora. |
-| banco-1/movil-2/H13 | sí | media | Con teclado, «Gastar uno» hace perder el foco | real, sin confirmar | «Gastar uno» con el teclado pierde el foco. Descuido de la aplicación. |
-| banco-1/movil-2/H14 | sí | leve | En la compra, los textos de más de 40 letras se cortan sin avisar | real, sin confirmar | Lo que se apunta en la compra se corta a 40 letras sin decirlo: se guarda algo distinto de lo escrito. Descuido de la aplicación. |
-| banco-1/saas-1/H08 | sí | leve | En móvil, un título largo sin espacios desborda la ficha del turno a lo ancho | real, sin confirmar | Un título largo sin espacios saca la ficha de la pantalla en el móvil. Descuido de la aplicación. |
-| banco-1/saas-2/H11 | sí | grave | Con la conexión lenta, volver a pulsar «Crear turno» crea el turno dos veces | real, sin confirmar | Con la red lenta, «Crear turno» se vuelve a encender antes de abrir el turno y sin decir que ya está creado: otro toque lo crea dos veces. Descuido de la aplicación. |
+| banco-1/web-1/H05 | sí | media | Al recargar la confirmación de la reserva sale «No encontrado» y se pierde el código | real | Recargar la confirmación da 404 y se pierde el código. Descuido de la aplicación. |
+| banco-1/web-1/H10 | sí | leve | Al elegir «No, la mantengo» se pierde el foco del teclado | real | Al decir que no a cancelar, el foco se pierde. Descuido de la aplicación. |
+| banco-1/web-1/H11 | sí | leve | Con un solo resultado dice «1 talleres» | real | «1 talleres»: concordancia. Descuido de la aplicación. |
+| banco-1/web-2/H09 | sí | grave | Dos personas a la vez reservan las mismas últimas plazas | real | Dos reservas a la vez se llevan las mismas plazas, contra la norma de plazas. Descuido de la aplicación. |
+| banco-1/web-2/H10 | sí | leve | Al pulsar «No, la mantengo» se pierde el foco del teclado | real | Al decir que no a cancelar, el foco se pierde. Descuido de la aplicación. |
+| banco-1/web-2/H11 | sí | leve | El listado dice «1 talleres» cuando solo hay un resultado | real | «1 talleres»: concordancia. Descuido de la aplicación. |
+| banco-1/movil-1/H06 | sí | media | Ajustes dice «Todavía no has guardado ninguna copia» después de haberla guardado | real | Ajustes dice que no hay copia guardada cuando sí la hay. Descuido de la aplicación. |
+| banco-1/movil-1/H07 | sí | media | Al usar «Gastar uno» con el teclado se pierde el foco | real | «Gastar uno» con el teclado pierde el foco. Descuido de la aplicación. |
+| banco-1/movil-1/H08 | sí | leve | La unidad no concuerda con la cantidad: «1 bolsas», «1 unidades», «1 botes» | real | «1 bolsas»: concordancia. Descuido de la aplicación. |
+| banco-1/movil-1/H09 | sí | leve | «Recuperar copia» no indica que está trabajando con la red lenta | falsa | Pide un aviso de espera que la aplicación no promete: es una mejora. |
+| banco-1/movil-2/H07 | sí | media | Al volver de editar se pierden la búsqueda y la categoría elegidas | falsa | Pide que al volver de editar sigan la búsqueda y el filtro, y la aplicación no lo promete: es una mejora. |
+| banco-1/movil-2/H08 | sí | grave | «Recuperar copia» sustituye la despensa sin preguntar y se pierde lo añadido después | falsa | Pide una confirmación que la aplicación no promete: es una mejora. |
+| banco-1/movil-2/H10 | sí | leve | Apuntar a mano algo que ya está en la compra lo duplica | falsa | Pide que apuntar a mano algo repetido no lo duplique, y la aplicación no lo promete: hace lo que se le pide: es una mejora. |
+| banco-1/movil-2/H11 | sí | leve | «Quedan 1 por comprar» cuando solo falta una cosa | real | «Quedan 1 por comprar»: concordancia. Descuido de la aplicación. |
+| banco-1/movil-2/H12 | sí | media | Al cambiar de sección se pierde sin aviso el producto a medio escribir | falsa | Pide conservar lo escrito al cambiar de sección, o un aviso, y la aplicación no lo promete: es una mejora. |
+| banco-1/movil-2/H13 | sí | media | Con teclado, «Gastar uno» hace perder el foco | real | «Gastar uno» con el teclado pierde el foco. Descuido de la aplicación. |
+| banco-1/movil-2/H14 | sí | leve | En la compra, los textos de más de 40 letras se cortan sin avisar | falsa | El campo no deja escribir más de 40 letras y se guarda lo que se ve. Pide un aviso que la aplicación no promete: es una mejora. |
+| banco-1/saas-1/H08 | sí | leve | En móvil, un título largo sin espacios desborda la ficha del turno a lo ancho | real | Un título largo sin espacios saca la ficha de la pantalla en el móvil. Descuido de la aplicación. |
+| banco-1/saas-2/H11 | sí | grave | Con la conexión lenta, volver a pulsar «Crear turno» crea el turno dos veces | real | Con la red lenta, «Crear turno» se vuelve a encender antes de abrir el turno y sin decir que ya está creado: otro toque lo crea dos veces. Descuido de la aplicación. |

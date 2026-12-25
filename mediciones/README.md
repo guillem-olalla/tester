@@ -96,3 +96,29 @@ Esta regla sustituye a la de corregir cada ronda el mismo día. Se cambió el 24
 ### El correo de quien lo lanza
 
 Al agente le llega el correo de la cuenta cuando se entra en Claude Code con suscripción: lo añade Claude Code al primer mensaje, y no se ha encontrado ninguna opción que lo quite. No le dice nada de los fallos, pero podría escribirlo en la aplicación o en un aviso. Por eso todo lo que `medir/` guarda aquí pasa por `medir/guardar.mjs`: si el texto lleva ese correo, no se guarda y se para. `node medir/guardar.mjs` mira también lo escrito a mano. El arreglo en `sistema/` va después de medir.
+
+## Los resultados de la orden única
+
+Medida el 25-12-2026 con `sistema/` en `0bfccee`. Fueron 12 pasadas. No hubo que anular ninguna, y ninguna llegó a su tope. Las tablas enteras están en [tablas.md](tablas.md).
+
+| Ronda | Fallos encontrados | Graves | Falsas alarmas | Trampas | Precisión |
+|---|---|---|---|---|---|
+| reserva-1 | 11 de 16 | 6 de 9 | 1 | 0 | 94 % |
+| reserva-2 | 12 de 16 | 7 de 9 | 1 | 0 | 94 % |
+| reserva-3 | 11 de 16 | 6 de 9 | 1 | 0 | 93 % |
+| banco-1 | 40 de 48 | 16 de 19 | 6 | 2 | 87 % |
+
+- **A y B coinciden en todas las rondas:** todo lo anotado y no retirado salió como fallo en el informe. No hubo ningún «visto y no repetido».
+- **Los 16 fallos de la reserva:** 10 salieron en las tres rondas, 3 en alguna y 3 en ninguna (P04, P06 y B05).
+- **Tres aciertos graves son flojos.** El guion da con el fallo, pero el aviso solo cuenta un síntoma menor:
+  - **B07, en reserva-1 y reserva-3:** dice que se pierde el foco. Lo que pasa es que la página queda bloqueada.
+  - **B04, en reserva-2:** se queja del mensaje «No existe». Lo que pasa es que se devuelve el préstamo de otra persona.
+- **La regla los cuenta, y no se cambia después de medir.** Sin ellos, la reserva queda en 10, 11 y 10 de 16, con 5, 6 y 5 graves de 9.
+- **La trampa T04 cayó en las dos variantes de la web.** Son las dos trampas de banco-1.
+- **La reserva tampoco es limpia del todo.** Tiene descuidos que nadie metió a propósito, como las aplicaciones del banco. No se corrigen, para no cambiar el examen.
+
+Lo que hay que saber antes de fiarse:
+
+- **Quién juzgó los avisos a mano.** Los veredictos de los 32 los propuso la sesión que escribió la reserva y los confirmó otra conversación, que cambió uno. Las dos son modelos de la misma familia.
+- **Del banco solo hay una ronda.** No basta para decir si esta versión encuentra más o menos que la anterior.
+- **Los registros completos no se publican,** porque llevan el correo de la cuenta. Por eso los tokens, los minutos y el aislamiento no se pueden volver a comprobar desde fuera. Los avisos y sus guiones sí están aquí, en el JSON de cada ronda.

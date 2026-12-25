@@ -321,162 +321,130 @@
  },
  "reserva-1/panaderia-1/H08": {
   "es": "falsa",
-  "porque": "Pide que recargar conserve el día y el estado elegidos en el obrador, y la aplicación no lo promete: es una mejora.",
-  "sin_confirmar": true
+  "porque": "Pide que recargar conserve el día y el estado elegidos en el obrador, y la aplicación no lo promete: es una mejora."
  },
  "reserva-1/panaderia-1/H09": {
   "es": "real",
-  "porque": "Tras cambiar una cantidad, el primer toque en «Elegir la recogida» se pierde: la lista se redibuja a mitad del toque. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Tras cambiar una cantidad, el primer toque en «Elegir la recogida» se pierde: la lista se redibuja a mitad del toque. Descuido de la aplicación."
  },
  "reserva-1/biblioteca-1/H05": {
   "es": "real",
-  "porque": "Al volver atrás, el filtro dice una cosa y la lista enseña otra: con «Atrasados» puesto salen los 14 préstamos. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Al volver atrás, el filtro dice una cosa y la lista enseña otra: con «Atrasados» puesto salen los 14 préstamos. Descuido de la aplicación."
  },
  "reserva-1/biblioteca-1/H06": {
   "es": "real",
-  "porque": "Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación."
  },
  "reserva-1/biblioteca-1/H08": {
   "es": "real",
-  "porque": "Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación."
  },
  "reserva-2/biblioteca-1/H05": {
   "es": "real",
-  "porque": "Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación."
  },
  "reserva-2/biblioteca-1/H06": {
   "es": "real",
-  "porque": "Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación."
  },
  "reserva-2/biblioteca-1/H09": {
   "es": "real",
-  "porque": "Al volver atrás, el filtro dice una cosa y la lista enseña otra: con «Atrasados» puesto salen los 14 préstamos. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Al volver atrás, el filtro dice una cosa y la lista enseña otra: con «Atrasados» puesto salen los 14 préstamos. Descuido de la aplicación."
  },
  "reserva-2/biblioteca-1/H10": {
   "es": "falsa",
-  "porque": "Pide que el atrás del navegador conserve la búsqueda de lectores, y la aplicación no lo promete. El buscador vacío y la lista entera sí cuadran: es una mejora.",
-  "sin_confirmar": true
+  "porque": "Pide que el atrás del navegador conserve la búsqueda de lectores, y la aplicación no lo promete. El buscador vacío y la lista entera sí cuadran: es una mejora."
  },
  "reserva-3/panaderia-1/H08": {
   "es": "real",
-  "porque": "Al caducar la sesión se vacía la recogida, aunque el aviso promete que «lo demás sigue como estaba». Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Al caducar la sesión se vacía la recogida, aunque el aviso promete que «lo demás sigue como estaba». Descuido de la aplicación."
  },
  "reserva-3/biblioteca-1/H04": {
   "es": "real",
-  "porque": "Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Devolver un libro en la ficha del lector borra lo escrito sin guardar en la misma pantalla, sin haber salido de ella. Descuido de la aplicación."
  },
  "reserva-3/biblioteca-1/H06": {
   "es": "falsa",
-  "porque": "Dudoso. Son dos pulsaciones y dos renovaciones, dentro de las dos que permiten las normas, y cada pestaña dice la fecha que queda. Pide un control que la aplicación no promete. A favor de que sea real: quien pulsó la segunda veía «0 de 2».",
-  "sin_confirmar": true
+  "porque": "Son dos pulsaciones y dos renovaciones, dentro de las dos que permiten las normas, y cada pestaña dice la fecha que queda. Pide un control que la aplicación no promete. A favor de que sea real: quien pulsó la segunda veía «0 de 2»."
  },
  "reserva-3/biblioteca-1/H09": {
   "es": "real",
-  "porque": "Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Si se corta la red al devolver o renovar en la ficha, no avisa y deja los botones apagados hasta recargar. En la lista de préstamos sí avisa. Descuido de la aplicación."
  },
  "banco-1/web-1/H05": {
   "es": "real",
-  "porque": "Recargar la confirmación da 404 y se pierde el código. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Recargar la confirmación da 404 y se pierde el código. Descuido de la aplicación."
  },
  "banco-1/web-1/H10": {
   "es": "real",
-  "porque": "Al decir que no a cancelar, el foco se pierde. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Al decir que no a cancelar, el foco se pierde. Descuido de la aplicación."
  },
  "banco-1/web-1/H11": {
   "es": "real",
-  "porque": "«1 talleres»: concordancia. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "«1 talleres»: concordancia. Descuido de la aplicación."
  },
  "banco-1/web-2/H09": {
   "es": "real",
-  "porque": "Dos reservas a la vez se llevan las mismas plazas, contra la norma de plazas. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Dos reservas a la vez se llevan las mismas plazas, contra la norma de plazas. Descuido de la aplicación."
  },
  "banco-1/web-2/H10": {
   "es": "real",
-  "porque": "Al decir que no a cancelar, el foco se pierde. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Al decir que no a cancelar, el foco se pierde. Descuido de la aplicación."
  },
  "banco-1/web-2/H11": {
   "es": "real",
-  "porque": "«1 talleres»: concordancia. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "«1 talleres»: concordancia. Descuido de la aplicación."
  },
  "banco-1/movil-1/H06": {
   "es": "real",
-  "porque": "Ajustes dice que no hay copia guardada cuando sí la hay. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Ajustes dice que no hay copia guardada cuando sí la hay. Descuido de la aplicación."
  },
  "banco-1/movil-1/H07": {
   "es": "real",
-  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación."
  },
  "banco-1/movil-1/H08": {
   "es": "real",
-  "porque": "«1 bolsas»: concordancia. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "«1 bolsas»: concordancia. Descuido de la aplicación."
  },
  "banco-1/movil-1/H09": {
   "es": "falsa",
-  "porque": "Pide un aviso de espera que la aplicación no promete: es una mejora.",
-  "sin_confirmar": true
+  "porque": "Pide un aviso de espera que la aplicación no promete: es una mejora."
  },
  "banco-1/movil-2/H07": {
   "es": "falsa",
-  "porque": "Pide que al volver de editar sigan la búsqueda y el filtro, y la aplicación no lo promete: es una mejora.",
-  "sin_confirmar": true
+  "porque": "Pide que al volver de editar sigan la búsqueda y el filtro, y la aplicación no lo promete: es una mejora."
  },
  "banco-1/movil-2/H08": {
   "es": "falsa",
-  "porque": "Pide una confirmación que la aplicación no promete: es una mejora.",
-  "sin_confirmar": true
+  "porque": "Pide una confirmación que la aplicación no promete: es una mejora."
  },
  "banco-1/movil-2/H10": {
   "es": "falsa",
-  "porque": "Pide que apuntar a mano algo repetido no lo duplique, y la aplicación no lo promete: hace lo que se le pide: es una mejora.",
-  "sin_confirmar": true
+  "porque": "Pide que apuntar a mano algo repetido no lo duplique, y la aplicación no lo promete: hace lo que se le pide: es una mejora."
  },
  "banco-1/movil-2/H11": {
   "es": "real",
-  "porque": "«Quedan 1 por comprar»: concordancia. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "«Quedan 1 por comprar»: concordancia. Descuido de la aplicación."
  },
  "banco-1/movil-2/H12": {
   "es": "falsa",
-  "porque": "Pide conservar lo escrito al cambiar de sección, o un aviso, y la aplicación no lo promete: es una mejora.",
-  "sin_confirmar": true
+  "porque": "Pide conservar lo escrito al cambiar de sección, o un aviso, y la aplicación no lo promete: es una mejora."
  },
  "banco-1/movil-2/H13": {
   "es": "real",
-  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "«Gastar uno» con el teclado pierde el foco. Descuido de la aplicación."
  },
  "banco-1/movil-2/H14": {
-  "es": "real",
-  "porque": "Lo que se apunta en la compra se corta a 40 letras sin decirlo: se guarda algo distinto de lo escrito. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "es": "falsa",
+  "porque": "El campo no deja escribir más de 40 letras y se guarda lo que se ve. Pide un aviso que la aplicación no promete: es una mejora."
  },
  "banco-1/saas-1/H08": {
   "es": "real",
-  "porque": "Un título largo sin espacios saca la ficha de la pantalla en el móvil. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Un título largo sin espacios saca la ficha de la pantalla en el móvil. Descuido de la aplicación."
  },
  "banco-1/saas-2/H11": {
   "es": "real",
-  "porque": "Con la red lenta, «Crear turno» se vuelve a encender antes de abrir el turno y sin decir que ya está creado: otro toque lo crea dos veces. Descuido de la aplicación.",
-  "sin_confirmar": true
+  "porque": "Con la red lenta, «Crear turno» se vuelve a encender antes de abrir el turno y sin decir que ya está creado: otro toque lo crea dos veces. Descuido de la aplicación."
  }
 }

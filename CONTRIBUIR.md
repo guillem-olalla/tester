@@ -37,7 +37,13 @@ Qué hace cada archivo está en su cabecera: léela antes de tocarlo y cámbiala
 - **Una ficha o una trampa no se cambia después de medir** sin decirlo y explicar por qué en `mediciones/README.md`.
 - **`sistema/` congelado:** el commit congelado se cita en el PR. Si se cambia algo de esa carpeta, hay que medir otra vez.
 
-**Hoy está sin medir.** Después de la última medición cambiaron las esperas (hasta 60 segundos), la orden `visto`, lo que puede abrir el navegador (solo la copia) y la forma de lanzar el agente. Las cifras de `mediciones/` y del README son de la versión anterior.
+**La última medición es del 25-12-2026,** con `sistema/` en `0bfccee`:
+
+- **Banco, una ronda:** 40 fallos de 48, 6 falsas alarmas y 2 trampas.
+- **Reserva, tres rondas:** 11, 12 y 11 fallos de 16, 1 falsa alarma en cada una y ninguna trampa. Tres aciertos son flojos, uno por ronda; sin ellos son 10, 11 y 10.
+- **Versión anterior, tres rondas del banco:** 44, 40 y 40 de 48. Con una sola ronda de la nueva no se puede decir si mejora o empeora.
+
+La nota puede ser optimista. Por qué, y cómo se cuenta, está en `mediciones/README.md`.
 
 ## Cómo se mide
 

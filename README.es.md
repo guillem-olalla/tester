@@ -108,14 +108,30 @@ Antes de empezar, la orden dice el modelo y los topes. Al acabar, los tokens. La
 
 ## Cómo se ha medido
 
-Con tres aplicaciones inventadas, 48 fallos metidos a propósito y 13 trampas, que parecen fallos y no lo son. Qué cuenta como encontrado lo decide el código. Tres rondas, con 450 acciones y 60 minutos por cada grupo de ocho fallos:
+Con aplicaciones inventadas que llevan fallos metidos a propósito y trampas, que parecen fallos y no lo son. Qué cuenta como encontrado lo decide el código. Cada grupo de ocho fallos tiene 450 acciones y 60 minutos.
 
-| | Fallos encontrados, de 48 | Falsas alarmas |
-|---|---|---|
-| Pulsar al azar | 6, 8 y 7 | 4, 9 y 2 |
-| **El agente** | **44, 40 y 40** | 3, 2 y 4 |
+- **El banco:** tres aplicaciones, 48 fallos y 13 trampas.
+- **La reserva:** dos aplicaciones más, con 16 fallos y 4 trampas. Se escribieron con la herramienta ya congelada, así que nunca se había probado con ellas.
 
-**Estas cifras son de la versión anterior.** Desde entonces el agente puede esperar más tiempo y apuntar lo que no ha sabido repetir, su navegador solo abre la copia y se lanza de otra manera. No se ha vuelto a medir. Además, las aplicaciones y los fallos los escribió la misma sesión que escribió la herramienta: la nota puede ser optimista. Todas las rondas, también las malas, están en [`mediciones/`](mediciones/README.md).
+**Esta versión:**
+
+| | Fallos encontrados | Falsas alarmas | Trampas en las que cayó |
+|---|---|---|---|
+| **Banco, una ronda** | **40 de 48** | 6 | 2 |
+| **Reserva, tres rondas** | **11, 12 y 11 de 16** | 1, 1 y 1 | 0, 0 y 0 |
+
+En la reserva, tres de esos aciertos son flojos, uno por ronda: el guion da con un fallo grave, pero el aviso solo cuenta un síntoma menor. Sin ellos son 10, 11 y 10 de 16.
+
+**La versión anterior,** con el mismo banco, en tres rondas:
+
+| | Fallos encontrados, de 48 | Falsas alarmas | Trampas en las que cayó |
+|---|---|---|---|
+| Pulsar al azar | 6, 8 y 7 | 4, 9 y 2 | 2, 2 y 2 |
+| El agente, versión anterior | 44, 40 y 40 | 3, 2 y 4 | 1, 1 y 1 |
+
+Una sola ronda del banco no basta para decir si esta versión encuentra más o menos fallos que la anterior.
+
+**La nota puede ser optimista.** El banco lo escribió la misma sesión que escribió la herramienta. La reserva la escribió otra, pero con un modelo de la misma familia que el agente, y también son de esa familia los que juzgaron los avisos que el código no puede decidir. Todas las rondas, también las malas, están en [`mediciones/`](mediciones/README.md).
 
 Una idea anterior, con cinco agentes que se repartían el trabajo, encontró menos fallos y gastó más. Se queda en el repo como experimento descartado.
 
