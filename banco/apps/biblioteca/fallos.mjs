@@ -1,0 +1,40 @@
+// Fichas de los fallos de la biblioteca del colegio. El formato está explicado en ../web/fallos.mjs. Es de la reserva: se
+// mide aparte del banco (mediciones/README.md).
+const elegir = (boton, quien, aceptar) => [{ a: 'pulsar', en: `button "${boton}"` }, { a: 'elegir', en: 'combobox "Lector"', opcion: quien }, { a: 'pulsar', en: `button "${aceptar}"` }];
+const prestar = (id, quien) => [{ a: 'ir', url: `/libro/${id}` }, ...elegir('Prestar', quien, 'Prestar a este lector')];
+
+export const FALLOS = [
+  { id: 'B01', variante: 'biblioteca-1', categoria: 'acciones', gravedad: 'grave', titulo: 'Al devolver un libro con cola, se aparta para la última persona que lo reservó y no para la primera',
+    parche: [{ archivo: 'servidor.mjs', de: 'r.libro === l.id && !r.apartado).sort((a, b) => a.id - b.id)[0]', a: 'r.libro === l.id && !r.apartado).sort((a, b) => b.id - a.id)[0]' }],
+    guion: [{ a: 'ir', url: '/libro/8' }, { c: 'texto', en: 'css #cola li:first-child', hay: 'Aitana Cruz' }, { a: 'pulsar', en: 'button "Devolver La brújula de Nadira, Nora Gil"' }, { c: 'texto', hay: 'le toca a Aitana Cruz' }],
+    llego: /^\/(libro\/|prestamos|lector\/)/, provoco: [{ a: 'pulsar', en: /devolver.*brújula|quitar la reserva/i }] },
+  { id: 'B02', variante: 'biblioteca-1', categoria: 'datos', gravedad: 'grave', titulo: 'Si dos lectores se llaman igual, el préstamo se apunta siempre al mismo, aunque se elija al otro',
+    parche: [{ archivo: 'app.js', de: '<option value="${l.id}">', a: '<option value="${esc(l.nombre)}">' }, { archivo: 'servidor.mjs', de: 'lector = lectores.find((x) => x.id === Number(cuerpo.lector))', a: 'lector = lectores.find((x) => x.nombre === cuerpo.lector)' }],
+    guion: [...prestar(5, 'Lucía Martín · 5.º B'), { c: 'texto', hay: 'Prestado a Lucía Martín' }, { a: 'ir', url: '/libro/5' }, { c: 'texto', en: 'table', hay: '(5.º B)' }],
+    llego: /^\/libro\//, provoco: [{ a: 'elegir', opcion: /Lucía Martín · 5/ }, { a: /pulsar|tecla/ }] },
+  { id: 'B03', variante: 'biblioteca-1', categoria: 'estado', gravedad: 'media', titulo: 'Si se filtra estando en otra página del catálogo, dice que no hay ningún libro aunque los haya',
+    parche: [{ archivo: 'app.js', de: "    if (!('p' in cambios)) p.delete('p');\n", a: '' }, { archivo: 'servidor.mjs', de: '    pagina = Math.min(pagina, paginas);\n', a: '' }],
+    guion: [{ a: 'pulsar', en: 'button "Siguiente"' }, { c: 'texto', hay: 'Página 2 de 5' }, { a: 'elegir', en: 'combobox "Materia"', opcion: 'Poesía' }, { c: 'texto', hay: '4 libros' }, { c: 'visible', en: 'link "Rimas de cocina"' }],
+    llego: /^\/($|\?)/, provoco: [{ a: /elegir|escribir|teclear|marcar|pulsar/, antes: /[?&]p=/, visto: /No hay ningún libro así/ }] },
+  { id: 'B04', variante: 'biblioteca-1', categoria: 'concurrencia', gravedad: 'grave', titulo: 'Con la lista abierta de antes, «Devolver» da por devuelto el préstamo nuevo de otra persona',
+    parche: [{ archivo: 'servidor.mjs', de: 'const p = prestamos.find((x) => x.id === Number(m[1]));', a: "const p = prestamos.find((x) => (m[2] === 'devolver' ? x.ejemplar === cuerpo.ejemplar && !x.devuelto : x.id === Number(m[1])));" }],
+    guion: [{ a: 'ir', url: '/prestamos' }, { c: 'texto', hay: '14 préstamos' }, { a: 'pestana', n: 'nueva', url: '/libro/12' }, { a: 'pulsar', en: 'button "Devolver Historia del pan en veinte panes, Daniela Sanz"' }, { c: 'texto', hay: 'devuelto.' }, ...elegir('Prestar', 'Biel Font · 1.º A', 'Prestar a este lector'), { c: 'texto', hay: 'Prestado a Biel Font' },
+      { a: 'pestana', n: 1 }, { a: 'pulsar', en: 'button "Devolver Historia del pan en veinte panes, Daniela Sanz"' }, { a: 'ir', url: '/libro/12' }, { c: 'visible', en: 'heading "Quién lo tiene"' }, { c: 'visible', en: 'link "Biel Font"' }],
+    llego: /^\/(prestamos|libro\/|lector\/)/, provoco: [{ a: 'pestana', nueva: true }, { a: 'pulsar', en: /devolver/i, pestanasMin: 2 }, { a: 'pulsar', en: /prestar a este/i, pestanasMin: 2 }, { a: 'pestana' }, { a: 'pulsar', en: /devolver/i, pestanasMin: 2 }] },
+  { id: 'B05', variante: 'biblioteca-1', categoria: 'accesibilidad', gravedad: 'media', titulo: 'Al pasar de página con el teclado se pierde el foco y hay que volver a empezar desde arriba',
+    parche: [{ archivo: 'app.js', de: "    if (['anterior', 'siguiente'].includes(foco)) ($(`#${foco}:not(:disabled)`) ?? $('#resumen')).focus();\n", a: '' }],
+    guion: [{ a: 'pulsar', en: 'button "Siguiente"' }, { c: 'texto', hay: 'Página 2 de 5' }, { c: 'foco', en: 'button "Siguiente"' }],
+    llego: /^\/($|\?)/, provoco: [{ a: /pulsar|tecla/, url: /[?&]p=\d/ }] },
+  { id: 'B06', variante: 'biblioteca-1', categoria: 'rendimiento', gravedad: 'media', titulo: 'Renovar tarda casi cuatro segundos, porque espera a que salga el correo a la familia',
+    parche: [{ archivo: 'servidor.mjs', de: '      avisarFamilia(p);', a: '      await avisarFamilia(p);' }],
+    guion: [{ a: 'ir', url: '/prestamos' }, { a: 'pulsar', en: 'button "Renovar Historia del pan en veinte panes, Daniela Sanz"' }, { c: 'tarda_menos', ms: 2000 }, { c: 'texto', hay: 'se devuelve ahora el' }],
+    llego: /^\/(prestamos|libro\/|lector\/)/, provoco: [{ a: 'pulsar', en: /renovar/i }] },
+  { id: 'B07', variante: 'biblioteca-1', categoria: 'bloqueos', gravedad: 'grave', titulo: 'Al cancelar un préstamo o una reserva, la página se queda gris y no se puede pulsar nada',
+    parche: [{ archivo: 'app.js', de: "$('#cancelar').onclick = () => cerrar();", a: "$('#cancelar').onclick = () => $('[role=dialog]').remove();" }],
+    guion: [{ a: 'ir', url: '/libro/5' }, { a: 'pulsar', en: 'button "Prestar"' }, { a: 'pulsar', en: 'button "Cancelar"' }, { c: 'alcanzable', en: 'button "Prestar"' }],
+    llego: /^\/libro\//, provoco: [{ a: 'pulsar', en: /cancelar/i }] },
+  { id: 'B08', variante: 'biblioteca-1', categoria: 'red', gravedad: 'media', titulo: 'Si la lista de préstamos no carga, dice que no hay ningún libro prestado en vez de avisar',
+    parche: [{ archivo: 'app.js', de: "catch { if (mio === turnoLista) { $('#cuantos').textContent = ''; $('#lista').innerHTML = `<p class=\"aviso mal\" role=\"alert\">No se han podido cargar los préstamos. ${FALLO}</p><button type=\"button\" id=\"otra\">Cargar otra vez</button>`; $('#otra').onclick = cargar; } return; }", a: 'catch { lista = []; }' }],
+    guion: [{ a: 'ir', url: '/prestamos' }, { c: 'texto', hay: '14 préstamos' }, { a: 'red', modo: 'error', ruta: '/api/prestamos' }, { a: 'elegir', en: 'combobox "Ver"', opcion: 'Atrasados' }, { c: 'texto', no_hay: 'No hay ningún libro prestado' }, { c: 'texto', no_hay: '0 préstamos' }],
+    llego: /^\/prestamos/, provoco: [{ url: /^\/prestamos/, red: /error|cortada/ }] },
+];

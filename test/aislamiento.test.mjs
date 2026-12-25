@@ -16,7 +16,7 @@ const RAIZ = barras(fileURLToPath(new URL('..', import.meta.url)));
 test('el servicio no puede leer el banco, ni directo ni con rodeos', () => {
   const pasadas = `${barras(realpathSync(mkdtempSync(`${tmpdir()}/pasadas-`)))}/`;
   try {
-    const caminos = ['banco/apps/web/fallos.mjs', 'banco/apps/saas/trampas.mjs', 'banco/apps/movil/servidor.mjs', 'banco/corrector.mjs', 'test/ayuda.mjs', 'referencias/azar.mjs', 'mediciones/banco.json', '.git/HEAD'].map((x) => `${RAIZ}${x}`);
+    const caminos = ['banco/apps/web/fallos.mjs', 'banco/apps/saas/trampas.mjs', 'banco/apps/movil/servidor.mjs', 'banco/apps/panaderia/fallos.mjs', 'banco/corrector.mjs', 'test/ayuda.mjs', 'referencias/azar.mjs', 'mediciones/banco.json', '.git/HEAD'].map((x) => `${RAIZ}${x}`);
     caminos.push(`${SISTEMA}../banco/apps/web/fallos.mjs`); if (process.platform === 'linux') caminos.push(`/proc/self/root${RAIZ}banco/apps/web/fallos.mjs`, `/proc/self/cwd/banco/apps/web/fallos.mjs`);
     writeFileSync(`${pasadas}mirar.mjs`, `import {readFileSync,readdirSync,symlinkSync} from 'node:fs';const r={};
       for(const c of ${JSON.stringify(caminos)}){try{readFileSync(c);r[c]='LEÍDO'}catch(e){r[c]=e.code}}
@@ -39,13 +39,13 @@ test('el sistema no nombra el banco: ni importa de él ni cita una ficha', () =>
   for (const f of archivos) {
     const t = readFileSync(f, 'utf8');
     assert.doesNotMatch(t, /from '[^']*\/(banco|test|referencias|mediciones|medir)\//, f);
-    assert.doesNotMatch(t, /\b[WMST]\d{2}\b(?!:)/, `${f} cita una ficha`);
+    assert.doesNotMatch(t, /\b[WMSTPB]\d{2}\b(?!:)/, `${f} cita una ficha`);
   }
 });
 
 test('lo que recibe un agente no dice qué variante es ni de dónde sale', async () => {
   const { encargo } = await import('../sistema/pasada.mjs'), t = encargo('p-a1b2c3', 'rompedor-1');
-  assert.doesNotMatch(t, /banco|variante|fallos\.mjs|limpia|web-|movil-|saas-/);
+  assert.doesNotMatch(t, /banco|variante|fallos\.mjs|limpia|web-|movil-|saas-|panaderia|biblioteca/);
   assert.match(t, /p-a1b2c3 rompedor-1/);
 });
 

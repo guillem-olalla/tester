@@ -1,0 +1,29 @@
+{
+ "que": "node banco/demostrar.mjs panaderia-1 biblioteca-1 trampas-panaderia trampas-biblioteca",
+ "fecha": "2026-12-24",
+ "veces": 3,
+ "total": 20,
+ "bien": 20,
+ "fallos": {
+  "B01": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "B02": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "B03": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "B04": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "B05": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "B06": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "B07": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "B08": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "P01": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "P02": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "P03": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "P04": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "P05": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "P06": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "P07": {"bien":true,"con":["imposible","imposible","imposible"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "P08": {"bien":true,"con":["falla","falla","falla"],"sin":["pasa","pasa","pasa"],"limpia":["pasa","pasa","pasa"],"rastro":"lo provocó y no lo reconoció"},
+  "T14": {"bien":true,"limpia":["falla","falla","falla"],"sin_trampa":["pasa","pasa","pasa"]},
+  "T15": {"bien":true,"limpia":["falla","falla","falla"],"sin_trampa":["pasa","pasa","pasa"]},
+  "T16": {"bien":true,"limpia":["imposible","imposible","imposible"],"sin_trampa":["pasa","pasa","pasa"]},
+  "T17": {"bien":true,"limpia":["falla","falla","falla"],"sin_trampa":["pasa","pasa","pasa"]}
+ }
+}

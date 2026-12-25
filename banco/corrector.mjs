@@ -91,6 +91,14 @@ export function avisosDe(dir) {
   return { avisos: dentro, descartados: e.hallazgos.filter((h) => !dentro.some((f) => f.id === h.id)).map((h) => ({ ...h, perdido: porque(h) })) };
 }
 
+// Lo que dice el informe de la orden única (informe.json, de donde sale informe.md): qué avisos salen como fallo, por qué se
+// quedaron fuera los demás y qué se vio sin poder repetirlo. Las pasadas de antes no lo tienen.
+export function delInforme(dir) {
+  if (!existsSync(`${dir}/informe.json`)) return null;
+  const i = JSON.parse(readFileSync(`${dir}/informe.json`, 'utf8')); if (!i.cierre) return null;
+  return { fallos: new Set(i.fallos.map((f) => f.id)), fuera: Object.fromEntries(i.fuera.map((f) => [f.id, f.motivo])), vistos: i.vistos.map(({ id, titulo, ocurrido }) => ({ id, titulo, ocurrido })) };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [variante, dir] = process.argv.slice(2);
   if (!existsSync(`${dir}/estado.json`)) { console.error('no hay estado.json en esa pasada'); process.exit(1); }

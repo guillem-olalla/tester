@@ -108,14 +108,30 @@ Before starting, the command says the model and the limits. When it finishes, th
 
 ## How it has been measured
 
-With three made-up applications, 48 bugs put in on purpose and 13 traps, which look like bugs and aren't. Code decides what counts as found. Three rounds, with 450 actions and 60 minutes per group of eight bugs:
+With made-up applications that have bugs put in on purpose, and traps, which look like bugs and aren't. Code decides what counts as found. Each group of eight bugs gets 450 actions and 60 minutes.
 
-| | Bugs found, of 48 | False alarms |
-|---|---|---|
-| Clicking at random | 6, 8 and 7 | 4, 9 and 2 |
-| **The agent** | **44, 40 and 40** | 3, 2 and 4 |
+- **The test bench:** three applications, 48 bugs and 13 traps.
+- **The reserve:** two more applications, 16 bugs and 4 traps, written after the tool was frozen, so it had never been tried on them.
 
-**These figures are from the previous version.** Since then the agent can wait longer and can write down what it couldn't reproduce, its browser only opens the copy, and it's launched in a different way. It hasn't been measured again. The applications and the bugs were also written by the same session that wrote the tool, so the score may be optimistic. All the rounds, the bad ones too, are in [`mediciones/`](mediciones/README.md).
+**This version:**
+
+| | Bugs found | False alarms | Traps it fell for |
+|---|---|---|---|
+| **Test bench, one round** | **40 of 48** | 6 | 2 |
+| **Reserve, three rounds** | **11, 12 and 11 of 16** | 1, 1 and 1 | 0, 0 and 0 |
+
+In the reserve, three of those finds are weak, one per round: the script hits a serious bug, but the report only describes a minor symptom of it. Without them it's 10, 11 and 10 of 16.
+
+**The previous version,** on the same test bench, in three rounds:
+
+| | Bugs found, of 48 | False alarms | Traps it fell for |
+|---|---|---|---|
+| Clicking at random | 6, 8 and 7 | 4, 9 and 2 | 2, 2 and 2 |
+| The agent, previous version | 44, 40 and 40 | 3, 2 and 4 | 1, 1 and 1 |
+
+One round of the test bench isn't enough to say whether this version finds more or fewer bugs than the previous one.
+
+**The score may be optimistic.** The test bench was written by the same session that wrote the tool. The reserve was written by another one, but with a model of the same family as the agent, and so was the judging of the reports that code couldn't decide. All the rounds, the bad ones too, are in [`mediciones/`](mediciones/README.md).
 
 An earlier idea with five agents sharing the work found fewer bugs and spent more. It stays in the repo as a discarded experiment.
 

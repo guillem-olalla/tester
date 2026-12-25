@@ -51,7 +51,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        grupo: [web-1, web-2, movil-1, movil-2, saas-1, saas-2, trampas-web trampas-movil trampas-saas]
+        # las dos últimas aplicaciones, panaderia y biblioteca, son la reserva
+        grupo: [web-1, web-2, movil-1, movil-2, saas-1, saas-2, trampas-web trampas-movil trampas-saas, panaderia-1, biblioteca-1, trampas-panaderia trampas-biblioteca]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: ls -d "$RUNNER_TOOL_CACHE"/node/22.*/x64/bin | tail -1 >> "$GITHUB_PATH"

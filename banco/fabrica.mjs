@@ -8,7 +8,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = new URL('./apps/', import.meta.url);
-export const APPS = ['web', 'movil', 'saas'];
+// La reserva son las dos aplicaciones que se escribieron después de congelar el tester. Se cuentan aparte de las otras tres.
+export const RESERVA = ['panaderia', 'biblioteca'], APPS = ['web', 'movil', 'saas', ...RESERVA];
 const TIPOS = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json', webmanifest: 'application/manifest+json', svg: 'image/svg+xml' };
 
 export async function leerBanco() {

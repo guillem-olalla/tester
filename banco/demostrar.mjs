@@ -2,7 +2,7 @@
 //   - con su variante entera, su guion falla; al quitar solo su parche, pasa; y en la limpia, pasa;
 //   - el registro de ese guion da «llegó» y «lo provocó», así que el diagnóstico de los no encontrados también se sostiene.
 // Para cada trampa: su queja falla en la limpia y pasa al quitar la trampa.
-//   node banco/demostrar.mjs [variante|trampas-web|trampas-movil|trampas-saas …] [--veces 3]     sin nombres, todo
+//   node banco/demostrar.mjs [variante|trampas-<aplicación> …] [--veces 3]     sin nombres, todo
 import { crearCorrector } from './corrector.mjs';
 import { APPS, crearFabrica, leerBanco, variantes } from './fabrica.mjs';
 import { dondeSePerdio } from './rastro.mjs';
