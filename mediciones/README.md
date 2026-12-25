@@ -123,4 +123,4 @@ Lo que hay que saber antes de fiarse:
 
 - **Quién juzgó los avisos a mano.** Los veredictos de los 32 los propuso la sesión que escribió la reserva y los confirmó otra conversación, que cambió uno. Las dos son modelos de la misma familia.
 - **Del banco solo hay una ronda.** No basta para decir si esta versión encuentra más o menos que la anterior.
-- **Los registros completos no se publican,** porque llevan el correo de la cuenta. Por eso los tokens, los minutos y el aislamiento no se pueden volver a comprobar desde fuera. Los avisos y sus guiones sí están aquí, en el JSON de cada ronda.
+- **Los registros completos no se publican:** pueden llevar datos de la cuenta o de la máquina, y nadie los ha revisado enteros. Por eso los tokens, los minutos y el aislamiento no se pueden volver a comprobar desde fuera. Los avisos y sus guiones sí están aquí, en el JSON de cada ronda.
