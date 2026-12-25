@@ -1,4 +1,4 @@
-# tester
+# Wreck-It Ralph
 
 [En español](README.es.md)
 
@@ -28,8 +28,8 @@ You need a computer with Linux, macOS or Windows, and:
 3. **This repository and its Chromium:**
 
    ```bash
-   git clone https://github.com/guillem-olalla/tester.git
-   cd tester
+   git clone https://github.com/guillem-olalla/wreck-it-ralph.git
+   cd wreck-it-ralph
    npm ci
    npx playwright install chromium
    ```
