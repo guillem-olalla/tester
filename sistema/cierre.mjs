@@ -7,10 +7,13 @@
 //   - No gasta las acciones del agente ni toca su estado ni su registro. Tiene su propio tope de acciones y de tiempo; lo
 //     que quede al alcanzarlo sale como «sin comprobar».
 // Si se interrumpe (`senal`), lo que falte sale también como «sin comprobar» y el informe se escribe igual.
+// El correo de la cuenta se tapa al escribir el informe, con los avisos ya comprobados (correo.mjs). Si no se sabe cuál es, el
+// informe se escribe igual y se avisa.
 // Los guiones van de uno en uno: con otros al lado, los que miden velocidad medirían la carga de la máquina.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cobertura, coberturaEnTexto, leerPasada, literal } from './cobertura.mjs';
 import { pedirCopia } from './copia.mjs';
+import { correosDeLaCuenta, tapar } from './correo.mjs';
 import { ejecutar, validarGuion } from './motor/guion.mjs';
 import { avisoPuertos, exigirLocal, Limite, Tope } from './motor/limites.mjs';
 import { lanzarNavegador } from './motor/navegador.mjs';
@@ -20,6 +23,7 @@ export const VECES = 3, TOPE = { acciones: 1000, minutos: 30 };
 export const AVISO_DECIDE = 'Que un fallo se repita no dice que haya que arreglarlo: puede ser algo hecho a propósito o una mejora que la aplicación no promete. Eso lo decide quien lee el informe.';
 export const AVISO_CHROMIUM = 'Probado solo en Chromium, no en Safari.';
 export const AVISO_VISTO = 'Lo vio el agente y no supo repetirlo. No está comprobado: no son fallos, son sitios donde mirar.';
+export const AVISO_SIN_CORREO = 'OJO: no he podido saber cuál es el correo de tu cuenta de Claude, así que no he mirado si sale en el informe. Míralo antes de compartirlo.';
 const GRAVEDADES = ['grave', 'media', 'leve'], INTERRUMPIDO = 'sin comprobar: se interrumpió la pasada';
 
 // Qué ha pasado con un aviso: { entra, motivo, pruebas }.
@@ -47,7 +51,15 @@ function dudas(h, pruebas) {
   return l;
 }
 
-export async function cerrarPasada({ dir, acciones = TOPE.acciones, minutos = TOPE.minutos, registros, uso, corte, senal, navegador: prestado }) {
+// El informe con el correo de la cuenta tapado. Un guion tapado ya no se puede repetir tal cual, y se marca.
+function sinCorreo(informe, correos) {
+  const t = tapar(informe, correos);
+  for (const k of ['fallos', 'fuera']) t[k].forEach((f, n) => { if (JSON.stringify(f.guion) !== JSON.stringify(informe[k][n].guion)) f.guion_tapado = true; });
+  return t;
+}
+
+// `correos` y `avisar` se cambian en los tests.
+export async function cerrarPasada({ dir, acciones = TOPE.acciones, minutos = TOPE.minutos, registros, uso, corte, senal, navegador: prestado, correos, avisar = console.error }) {
   const conf = JSON.parse(readFileSync(`${dir}/config.json`, 'utf8'));
   if (conf.modo !== 'solo') throw new Error('esta orden solo cierra pasadas en modo «solo»');
   if (!existsSync(`${dir}/estado.json`)) throw new Error('el agente todavía no ha hecho nada en esta pasada');
@@ -71,10 +83,12 @@ export async function cerrarPasada({ dir, acciones = TOPE.acciones, minutos = TO
     }
   } finally { senal?.removeEventListener('abort', cortar); if (!prestado) await navegador.close(); }
   fallos.sort((a, b) => GRAVEDADES.indexOf(a.gravedad) - GRAVEDADES.indexOf(b.gravedad) || a.id.localeCompare(b.id));
-  const informe = { pasada: conf.id, aplicacion: conf.descripcion, avisos: [AVISO_DECIDE, AVISO_CHROMIUM],
+  const entero = { pasada: conf.id, aplicacion: conf.descripcion, avisos: [AVISO_DECIDE, AVISO_CHROMIUM],
     agente: { ...(uso ?? usoDe(registros, conf.id)), corte, acciones: Object.values(estado.gastadas).reduce((a, b) => a + b, 0), tope_acciones: conf.acciones, minutos: Math.round((registro.at(-1)?.t ?? 0) / 6000) / 10, tope_minutos: conf.minutos },
     cierre: { acciones: tope.gastadas, tope_acciones: acciones, minutos: Math.round((Date.now() - inicio) / 6000) / 10, tope_minutos: minutos },
     puertos_bloqueados: [...bloqueados].sort((a, b) => a - b), fallos, vistos: estado.vistos ?? [], fuera, seguridad: estado.seguridad.map((x) => x.texto), cobertura: cobertura(registro) };
+  if (!correos) try { correos = correosDeLaCuenta(); } catch { correos = []; avisar(AVISO_SIN_CORREO); }
+  const informe = sinCorreo(entero, correos);
   writeFileSync(`${dir}/informe.json`, JSON.stringify(informe, null, 1)); writeFileSync(`${dir}/informe.md`, enTexto(informe));
   return informe;
 }
@@ -94,9 +108,10 @@ export function enTexto(i) {
     l.push(`### ${f.id} · ${f.gravedad} · ${f.categoria} · ${linea(f.titulo)}`, '', `**Se esperaba:** ${linea(f.esperado)}`, '', `**Pasó, según el agente:** ${linea(f.ocurrido)}`, '', `**Comprobado tres de tres:** ${m.resultado === 'falla' ? 'no se cumple' : 'no se puede hacer'} el paso ${m.paso} de ${f.guion.pasos.length}: ${linea(m.motivo)}`, '');
     if (f.dudas.length) l.push(`**Ojo:** ${f.dudas.join('; ')}.`, '');
     l.push(f.captura ? `![${f.id}](${f.captura})` : 'Sin captura: no se pudo hacer.', '', '**Guion** (falla ahora; al arreglarlo tiene que pasar)', '', '```json', JSON.stringify(f.guion), '```', '');
+    if (f.guion_tapado) l.push('**Ojo:** este guion no se puede repetir tal cual: llevaba el correo de la cuenta y aquí va tapado. Para repetirlo, pon en su lugar un correo de prueba.', '');
   }
   if (i.vistos.length) l.push('## Visto y no repetido', '', AVISO_VISTO, '', ...i.vistos.flatMap((v) => [`### ${v.id} · ${linea(v.titulo)}`, '', `**Qué pasó, según el agente:** ${linea(v.ocurrido)}`, '', `![${v.id}](${v.captura})`, '']));
-  l.push('## Avisos que se quedan fuera', '', ...(i.fuera.length ? i.fuera.map((f) => `- **${f.id}, ${linea(f.titulo)}:** ${linea(f.motivo)}.`) : ['- Ninguno.']), '');
+  l.push('## Avisos que se quedan fuera', '', ...(i.fuera.length ? i.fuera.map((f) => `- **${f.id}, ${linea(f.titulo)}:** ${linea(f.motivo)}.${f.guion_tapado ? ' Su guion, en informe.json, no se puede repetir tal cual: llevaba el correo de la cuenta y va tapado.' : ''}`) : ['- Ninguno.']), '');
   l.push('## Visto de seguridad, sin probar', '', ...(i.seguridad.length ? i.seguridad.map((x) => `- ${linea(x)}`) : ['- Nada. El tester no la busca.']), '', coberturaEnTexto(i.cobertura));
   return `${l.join('\n').trimEnd()}\n`;
 }

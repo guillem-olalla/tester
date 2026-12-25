@@ -35,7 +35,7 @@ Qué hace cada archivo está en su cabecera: léela antes de tocarlo y cámbiala
 - **El tester no se afina con pistas del banco.** Un cambio en `sistema/papeles/` tiene que valer para cualquier aplicación. Si nace de un fallo concreto que se escapó, no entra.
 - **Lo que recibe el agente solo** (`sistema/papeles/solo.md`, `sistema/papeles/ayuda.md`, `sistema/motor/` y las respuestas de `sistema/servicio.mjs`) es lo mismo que recibió al medirlo. Si cambia, sus cifras dejan de valer.
 - **Una ficha o una trampa no se cambia después de medir** sin decirlo y explicar por qué en `mediciones/README.md`.
-- **`sistema/` congelado:** el commit congelado se cita en el PR. Si se cambia algo de esa carpeta, hay que medir otra vez.
+- **`sistema/` congelado:** el commit congelado se cita en el PR. Si se cambia algo de esa carpeta, hay que medir otra vez. La única excepción es un cambio que solo toque cómo se escribe el informe, con los avisos ya comprobados, y nada de lo que recibe el agente ni de cómo se lanza o se comprueba. El PR lo demuestra citando el diff de `sistema/` desde el commit medido.
 
 **La última medición es del 25-12-2026,** con `sistema/` en `0bfccee`:
 
@@ -44,6 +44,8 @@ Qué hace cada archivo está en su cabecera: léela antes de tocarlo y cámbiala
 - **Versión anterior, tres rondas del banco:** 44, 40 y 40 de 48. Con una sola ronda de la nueva no se puede decir si mejora o empeora.
 
 La nota puede ser optimista. Por qué, y cómo se cuenta, está en `mediciones/README.md`.
+
+**Las cifras son de `0bfccee`.** Después solo ha cambiado cómo se escribe el informe: tapa el correo de la cuenta. Lo que recibe el agente es lo mismo, y por eso no se ha vuelto a medir. Se ve con `git diff 0bfccee -- sistema/`, que solo toca `cierre.mjs` y añade `correo.mjs`. Para la próxima medición hay que congelar otro commit y ponerlo en `CONGELADO`, en `medir/orden.mjs`: hasta entonces `pasar` se niega a lanzar.
 
 ## Cómo se mide
 

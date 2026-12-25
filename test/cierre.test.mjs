@@ -5,8 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { cerrarPasada } from '../sistema/cierre.mjs';
+import { AVISO_SIN_CORREO, cerrarPasada, enTexto } from '../sistema/cierre.mjs';
 import { cobertura, coberturaEnTexto, leerPasada, NO_PUEDE_SABER, pantallaDe } from '../sistema/cobertura.mjs';
+import { TAPADO, tapar, vecesQueSale } from '../sistema/correo.mjs';
 import { lanzarNavegador } from '../sistema/motor/navegador.mjs';
 import { configurar, encargo } from '../sistema/pasada.mjs';
 import { crearServicio } from '../sistema/servicio.mjs';
@@ -30,7 +31,7 @@ const SIEMPRE = guion(sumar, { c: 'texto', en: 'css #n', hay: '1', plazo: 200 })
 function pasada(id, hallazgos, mas = {}) {
   mkdirSync(`${dir}${id}`); writeFileSync(`${dir}${id}/config.json`, JSON.stringify(configurar({ id, fabrica: `${app.url}nueva`, descripcion: 'Una cuenta', ...mas })));
   writeFileSync(`${dir}${id}/estado.json`, JSON.stringify({ gastadas: { solo: 12 }, hallazgos, mapa: null, seguridad: [{ agente: 'solo', texto: 'el correo sale en la dirección' }], n: 0, inicio: 0 }));
-  return { dir: `${dir}${id}`, navegador, md: () => readFileSync(`${dir}${id}/informe.md`, 'utf8') };
+  return { dir: `${dir}${id}`, navegador, correos: [], md: () => readFileSync(`${dir}${id}/informe.md`, 'utf8') };
 }
 
 test('entra lo que falla tres de tres; lo que falla a ratos, pasa o se retiró sale aparte con su motivo', async () => {
@@ -116,4 +117,44 @@ test('la orden informe cierra desde la línea de comandos', () => {
   pasada('p-orden', [aviso('H01', NUNCA)], { fabrica: 'http://127.0.0.1:9/nueva' });
   const r = spawnSync(process.execPath, [fileURLToPath(new URL('../sistema/pasada.mjs', import.meta.url)), 'informe', 'p-orden'], { env: { ...process.env, TESTER_PASADAS: dir }, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /en el informe: 0 · fuera, con su motivo: 1 · .*informe\.md/);
+});
+
+// — El correo de la cuenta. Aquí siempre uno inventado —
+const CORREO = 'nadia.prueba+uno@inventado.example', FORMAS = { tal_cual: CORREO, mayusculas: CORREO.toUpperCase(), direccion: encodeURIComponent(CORREO), json: CORREO.replace('@', '\\u0040'), decimal: CORREO.replace('@', '&#64;'), hexadecimal: CORREO.replace('@', '&#x40;'), con_nombre: CORREO.replace('@', '&commat;'), todo: CORREO.replace(/[^a-z]/g, (c) => `&#x${c.codePointAt(0).toString(16).toUpperCase()};`) };
+const queda = (t) => /nadia|inventado/i.test(t);
+test('el correo de la cuenta no sale en el informe, esté donde esté y se escriba como se escriba', async () => {
+  const lleno = Object.values(FORMAS).join(' y '), guionCon = guion({ a: 'ir', url: `/?de=${FORMAS.direccion}` }, { c: 'texto', hay: lleno, plazo: 100 });
+  const p = pasada('p-correo', [aviso('H01', guionCon, { titulo: `Sale ${lleno}`, esperado: lleno, ocurrido: lleno }), aviso('H02', guion({ c: 'texto', hay: 'Cuenta' }, { c: 'texto', no_hay: CORREO }), { titulo: CORREO }), aviso('H03', SIEMPRE, { estado: 'retirado', historia: [{ retirado: `era ${CORREO}` }] }), aviso('H04', SIEMPRE)], { descripcion: `La cuenta de ${CORREO}` });
+  const estado = JSON.parse(readFileSync(`${p.dir}/estado.json`, 'utf8')); estado.vistos = [{ id: 'V01', titulo: lleno, ocurrido: lleno, captura: 'capturas/x.png' }]; estado.seguridad = [{ texto: lleno }]; writeFileSync(`${p.dir}/estado.json`, JSON.stringify(estado));
+  writeFileSync(`${p.dir}/registro.jsonl`, `${JSON.stringify({ t: 1, agente: 'solo', accion: { a: 'ir', url: `/${FORMAS.direccion}` }, url: `/${FORMAS.direccion}?de=${CORREO}`, resultado: 'hecho' })}\n`);
+  const i = await cerrarPasada({ ...p, correos: [CORREO], corte: `Claude Code dice: ${CORREO}` }), md = p.md(), json = readFileSync(`${p.dir}/informe.json`, 'utf8');
+  for (const [n, t] of [['informe.md', md], ['informe.json', json], ['lo que devuelve', JSON.stringify(i)]]) { assert.ok(!queda(t), `sale en ${n}`); assert.equal(vecesQueSale(t, [CORREO]), 0); }
+  assert.equal(i.fallos.find((f) => f.id === 'H01').titulo, `Sale ${Object.keys(FORMAS).map(() => TAPADO).join(' y ')}`); assert.equal(i.vistos[0].ocurrido, Object.keys(FORMAS).map(() => TAPADO).join(' y '));
+  assert.equal(app.pedidos.filter((x) => x.toLowerCase() === `/?de=${FORMAS.direccion}`.toLowerCase()).length, 3, 'se comprueba con el guion de verdad, y se tapa después');
+  assert.deepEqual([i.fallos.map((f) => [f.id, f.guion_tapado]), i.fuera.map((f) => [f.id, f.guion_tapado])], [[['H01', true], ['H04', undefined]], [['H02', true], ['H03', undefined]]]);
+  const [de1, de4] = md.split('### H04'); assert.match(de1, /este guion no se puede repetir tal cual/); assert.doesNotMatch(de4.split('## Avisos')[0], /tal cual/); assert.match(md, /\*\*H02, .*no se puede repetir tal cual/);
+  assert.ok(queda(readFileSync(`${p.dir}/estado.json`, 'utf8')), 'lo del agente no se toca');
+});
+test('el correo recortado también se tapa, y otro que se le parece no', () => {
+  const c = [CORREO], corta = CORREO.slice(0, -5);
+  assert.deepEqual(tapar([`pone «Hola, ${corta}»`, `button "${corta}…"`, corta, CORREO.slice(0, CORREO.indexOf('@') + 1)], c), [`pone «Hola, ${TAPADO}»`, `button "${TAPADO}…"`, TAPADO, TAPADO]);
+  const otros = ['julia@plazuela.example', 'nadia.prueba+uno@otro.example', 'nadia.prueba+uno', 'nadiaXprueba+uno@inventado.example', 'nadia.prueba+uno@inventado y más']; assert.deepEqual(tapar(otros, c), otros);
+  assert.deepEqual(tapar({ [CORREO]: 1, x: [null, 2, undefined] }, c), { [TAPADO]: 1, x: [null, 2, undefined] });
+  assert.equal(vecesQueSale(JSON.stringify({ a: FORMAS.json, b: CORREO, c: corta }), c), 3);
+});
+test('sin el correo dentro, el informe sale igual', async () => {
+  const p = pasada('p-sin-correo', [aviso('H01', SIEMPRE, { ocurrido: 'sale julia@plazuela.example' }), aviso('H02', NUNCA)]), i = await cerrarPasada({ ...p, correos: [CORREO] });
+  assert.deepEqual(tapar(i, [CORREO]), i); assert.equal(p.md(), enTexto(i)); assert.doesNotMatch(p.md() + JSON.stringify(i), /tapado|tal cual|correo de la cuenta/); assert.match(p.md(), /julia@plazuela\.example/);
+  assert.deepEqual(Object.keys(i.fallos[0]), ['id', 'titulo', 'categoria', 'gravedad', 'esperado', 'ocurrido', 'guion', 'medido', 'pruebas', 'dudas', 'captura']); assert.deepEqual(Object.keys(i), ['pasada', 'aplicacion', 'avisos', 'agente', 'cierre', 'puertos_bloqueados', 'fallos', 'vistos', 'fuera', 'seguridad', 'cobertura']);
+});
+test('el correo se busca solo; si no se sabe cuál es, el informe se escribe igual y se avisa', () => {
+  const casa = mkdtempSync(`${tmpdir()}/sin-cuenta-`), cerrar = (id, env) => {
+    const p = pasada(id, [aviso('H01', SIEMPRE, { titulo: CORREO, estado: 'retirado' })]);
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', `import { cerrarPasada } from ${JSON.stringify(new URL('../sistema/cierre.mjs', import.meta.url).href)}; await cerrarPasada({ dir: ${JSON.stringify(p.dir)}, navegador: {} });`], { encoding: 'utf8', env: { ...process.env, PATH: '', Path: '', HOME: casa, USERPROFILE: casa, CLAUDE_CONFIG_DIR: '', CLAUDE_CODE_USER_EMAIL: '', ...env } });
+    assert.equal(r.status, 0, r.stderr); assert.ok(!queda(r.stdout + r.stderr), 'el correo no se dice'); return { dicho: r.stderr, md: p.md() };
+  };
+  try {
+    const no = cerrar('p-no-se-sabe', {}); assert.ok(no.dicho.includes(AVISO_SIN_CORREO)); assert.match(no.md, /H01/);
+    const si = cerrar('p-se-sabe', { CLAUDE_CODE_USER_EMAIL: CORREO }); assert.equal(si.dicho, ''); assert.ok(!queda(si.md)); assert.ok(si.md.includes(TAPADO));
+  } finally { rmSync(casa, { recursive: true, force: true }); }
 });

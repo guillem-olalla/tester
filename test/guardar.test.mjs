@@ -6,7 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CorreoDentro, correosDeLaCuenta, crearGuarda } from '../medir/guardar.mjs';
+import { CorreoDentro, crearGuarda } from '../medir/guardar.mjs';
+import { correosDeLaCuenta } from '../sistema/correo.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), CORREO = 'Nadia.Prueba@inventado.example';
 const enCarpeta = (obra) => { const d = mkdtempSync(path.join(tmpdir(), 'guarda-')); try { return obra(d); } finally { rmSync(d, { recursive: true, force: true }); } };
