@@ -100,6 +100,12 @@ Before starting, the command says the model and the limits. When it finishes, th
 - The agent starts in an empty folder, without your `CLAUDE.md`, memory, hooks, skills or MCP servers. It can only run its own tool and look at its own screenshots. Anything else is denied without asking. If your organization manages Claude Code settings, those still apply.
 - Your application is not locked in: it runs with your user, like when you start it yourself. That's why it must not point at real data.
 
+**Of what you can share:**
+- **The report hides your account's email.** If you sign in with a subscription, Claude Code gives that email to the agent, and no way to avoid it has been found. The agent may write it in your application or in a bug, so `informe.md` and `informe.json` show `[correo de la cuenta]` instead. A script that had it can't be repeated as it is, and the report says so.
+- If the command can't find out which email it is, it writes the report anyway and warns you.
+- **It may still be visible in a screenshot:** look at them before sharing the report.
+- **Don't share `pasadas/`.** It keeps the full logs of each run, with nothing hidden.
+
 **Of what it finds:**
 - **It doesn't find every bug,** and it can't know about screens the agent never reached.
 - A bug that repeats may be something done on purpose. Whoever reads the report decides.

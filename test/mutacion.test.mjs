@@ -34,6 +34,7 @@ const CONTROLES = [
   ['cada acción gasta', NAV, "this.tope.gastar(a === 'a_la_vez' ? (accion.acciones ?? []).length || 1 : 1);", '', 'limites', 'tope de acciones'],
   ['tope de acciones del cierre', CIE, 'new Tope({ acciones, ms: minutos * 60000 })', 'new Tope({ acciones: 1e9, ms: minutos * 60000 })', 'cierre', 'el cierre tiene su propio tope de acciones'],
   ['tope de tiempo del cierre', CIE, 'new Tope({ acciones, ms: minutos * 60000 })', 'new Tope({ acciones, ms: 1e9 })', 'cierre', 'el cierre tiene su propio tope de tiempo'],
+  ['el correo de la cuenta no sale en el informe', CIE, 'const informe = sinCorreo(entero, correos);', 'const informe = entero;', 'cierre', 'el correo de la cuenta no sale'],
   ['permisos del servicio', PER, "return ['--permission', ", "return []; return ['--permission', ", 'aislamiento', 'el servicio no puede leer el banco'],
   ['cada papel, solo sus órdenes', SER, "if (!ORDENES[papelDe(agente)].includes(orden)) throw", 'if (false) throw', 'servicio', 'cada papel solo puede pedir lo suyo'],
   ['las esperas tienen un máximo y se dice', NAV, ' && v <= ESPERA_MAX))', '))', 'motor', 'esperar y plazo llegan'],

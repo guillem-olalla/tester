@@ -100,6 +100,12 @@ Antes de empezar, la orden dice el modelo y los topes. Al acabar, los tokens. La
 - El agente arranca en una carpeta vacía, sin tu `CLAUDE.md`, memoria, hooks, skills ni servidores MCP. Solo puede ejecutar su herramienta y mirar sus capturas. Lo demás se deniega sin preguntar. Si tu organización administra los ajustes de Claude Code, esos siguen valiendo.
 - Tu aplicación no está encerrada: corre con tu usuario, igual que cuando la arrancas tú. Por eso no puede apuntar a datos reales.
 
+**De lo que puedes compartir:**
+- **El informe tapa el correo de tu cuenta.** Si entras con suscripción, Claude Code le pasa ese correo al agente, y no se ha encontrado cómo evitarlo. El agente puede escribirlo en tu aplicación o en un aviso, así que `informe.md` e `informe.json` ponen `[correo de la cuenta]` en su lugar. Un guion que lo llevaba ya no se puede repetir tal cual, y el informe lo dice.
+- Si la orden no puede saber cuál es el correo, escribe el informe igual y te avisa.
+- **Puede verse en una captura:** míralas antes de compartir el informe.
+- **No compartas `pasadas/`.** Guarda los registros completos de cada pasada, sin tapar nada.
+
 **De lo que encuentra:**
 - **No encuentra todos los fallos,** y no puede saber de pantallas a las que el agente no llegó.
 - Un fallo que se repite puede ser algo hecho a propósito. Lo decide quien lee el informe.

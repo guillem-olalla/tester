@@ -95,11 +95,13 @@ Esta regla sustituye a la de corregir cada ronda el mismo día. Se cambió el 24
 
 ### El correo de quien lo lanza
 
-Al agente le llega el correo de la cuenta cuando se entra en Claude Code con suscripción: lo añade Claude Code al primer mensaje, y no se ha encontrado ninguna opción que lo quite. No le dice nada de los fallos, pero podría escribirlo en la aplicación o en un aviso. Por eso todo lo que `medir/` guarda aquí pasa por `medir/guardar.mjs`: si el texto lleva ese correo, no se guarda y se para. `node medir/guardar.mjs` mira también lo escrito a mano. El arreglo en `sistema/` va después de medir.
+Al agente le llega el correo de la cuenta cuando se entra en Claude Code con suscripción: lo añade Claude Code al primer mensaje, y no se ha encontrado ninguna opción que lo quite. No le dice nada de los fallos, pero podría escribirlo en la aplicación o en un aviso. Por eso todo lo que `medir/` guarda aquí pasa por `medir/guardar.mjs`: si el texto lleva ese correo, no se guarda y se para. `node medir/guardar.mjs` mira también lo escrito a mano. El arreglo en `sistema/` se dejó para después de medir y ya está hecho: el informe tapa el correo (`sistema/correo.mjs`), y `medir/` lo busca con la misma función.
 
 ## Los resultados de la orden única
 
-Medida el 25-12-2026 con `sistema/` en `0bfccee`. Fueron 12 pasadas. No hubo que anular ninguna, y ninguna llegó a su tope. Las tablas enteras están en [tablas.md](tablas.md).
+Medida el 25-12-2026 con `sistema/` en `0bfccee`. **Las cifras son de ese commit.** Después solo ha cambiado cómo se escribe el informe, que ahora tapa el correo de la cuenta. Lo que recibe el agente es lo mismo, y por eso no se ha vuelto a medir: `git diff 0bfccee -- sistema/` solo toca `cierre.mjs` y añade `correo.mjs`.
+
+Fueron 12 pasadas. No hubo que anular ninguna, y ninguna llegó a su tope. Las tablas enteras están en [tablas.md](tablas.md).
 
 | Ronda | Fallos encontrados | Graves | Falsas alarmas | Trampas | Precisión |
 |---|---|---|---|---|---|
