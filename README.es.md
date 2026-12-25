@@ -1,4 +1,4 @@
-# tester
+# Wreck-It Ralph
 
 [In English](README.md)
 
@@ -28,8 +28,8 @@ Hace falta un ordenador con Linux, macOS o Windows, y:
 3. **Este repositorio y su Chromium:**
 
    ```bash
-   git clone https://github.com/guillem-olalla/tester.git
-   cd tester
+   git clone https://github.com/guillem-olalla/wreck-it-ralph.git
+   cd wreck-it-ralph
    npm ci
    npx playwright install chromium
    ```
@@ -88,7 +88,7 @@ Cuenta en tu plan de Claude. Si tienes `ANTHROPIC_API_KEY` en tu entorno, Claude
 
 **El ejemplo:** la pasada guardada en `ejemplo/informe/` duró dos minutos y medio y gastó 24.000 tokens nuevos, 7000 de salida y 207.000 releídos de la caché. La tuya será distinta.
 
-**Una aplicación entera:** lo que más cuenta es el número de acciones. En la versión anterior, con 450 por aplicación (lo que trae de serie), cada pasada tardó unos 11 minutos y gastó entre 180.000 y 310.000 tokens nuevos y de salida, más de 5 a 6 millones releídos de la caché.
+**Una aplicación entera:** lo que más cuenta es el número de acciones. En las 12 pasadas medidas, con un tope de 450 acciones (lo que trae de serie), el agente tardó entre 5 y 7 minutos, y la comprobación final entre 1,5 y 4 más, que no gastan tokens. Cada pasada gastó entre 89.000 y 155.000 tokens nuevos y de salida, y entre 0,5 y 1,6 millones releídos de la caché. Son aplicaciones pequeñas: una más grande puede gastar más.
 
 Antes de empezar, la orden dice el modelo y los topes. Al acabar, los tokens. La comprobación final no usa modelo.
 

@@ -1,4 +1,4 @@
-# tester
+# Wreck-It Ralph
 
 [En español](README.es.md)
 
@@ -28,8 +28,8 @@ You need a computer with Linux, macOS or Windows, and:
 3. **This repository and its Chromium:**
 
    ```bash
-   git clone https://github.com/guillem-olalla/tester.git
-   cd tester
+   git clone https://github.com/guillem-olalla/wreck-it-ralph.git
+   cd wreck-it-ralph
    npm ci
    npx playwright install chromium
    ```
@@ -88,7 +88,7 @@ It counts against your Claude plan. If `ANTHROPIC_API_KEY` is in your environmen
 
 **The example:** the run saved in `ejemplo/informe/` took two and a half minutes and spent 24,000 new tokens, 7,000 output tokens and 207,000 re-read from the cache. Yours will differ.
 
-**A whole application:** the number of actions is what decides it. In the previous version, with 450 actions per application (the default), each run took about 11 minutes and 180,000 to 310,000 new and output tokens, plus 5 to 6 million re-read from the cache.
+**A whole application:** the number of actions is what decides it. In the 12 measured runs, with a limit of 450 actions (the default), the agent took between 5 and 7 minutes, and the final check between 1.5 and 4 more, which spend no tokens. Each run spent between 89,000 and 155,000 new and output tokens, plus 0.5 to 1.6 million re-read from the cache. Those are small applications: a bigger one may spend more.
 
 Before starting, the command says the model and the limits. When it finishes, the tokens. The final check uses no model.
 

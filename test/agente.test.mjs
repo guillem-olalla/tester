@@ -70,10 +70,14 @@ test('si se pasa del tiempo se le corta, con lo gastado como mínimo', { skip, t
   const r = await lanzar('p-tiempo', [t('papel', 'p-tiempo'), 'espera'], { minutos: 0.1, margen: 0 }); assert.match(r.corte, /se pasó de los 0\.1 minutos/); assert.ok(r.uso.tokens.nuevos >= 15); assert.deepEqual(vivosCon(marca), []);
 });
 
-test('el portero no se deja engañar', { skip: WINDOWS && 'los enlaces piden permisos en Windows' }, () => {
-  const capturas = path.join(base, 'capt'), quien = { pasada: 'p-1a2b', agente: 'solo', capturas }; mkdirSync(capturas); writeFileSync(path.join(base, 'fuera.png'), ''); writeFileSync(path.join(capturas, 'a.png'), ''); symlinkSync(path.join(base, 'fuera.png'), path.join(capturas, 'enlace.png'));
-  assert.ok(capturaPermitida(path.join(capturas, 'a.png'), capturas)); for (const x of ['enlace.png', '../fuera.png', 'no-esta.png', '.']) assert.ok(!capturaPermitida(path.join(capturas, x), capturas), x);
+test('el portero no se deja engañar', () => {
+  const capturas = path.join(base, 'capt'), quien = { pasada: 'p-1a2b', agente: 'solo', capturas }; mkdirSync(capturas); writeFileSync(path.join(base, 'fuera.png'), ''); writeFileSync(path.join(capturas, 'a.png'), '');
+  assert.ok(capturaPermitida(path.join(capturas, 'a.png'), capturas)); for (const x of ['../fuera.png', 'no-esta.png', '.']) assert.ok(!capturaPermitida(path.join(capturas, x), capturas), x);
   assert.ok(decidir({ tool_name: 'Bash', tool_input: { command: t('papel', 'p-1a2b')[1].command } }, quien)); for (const n of ['Write', 'Grep', 'mcp__x__y', undefined]) assert.ok(!decidir({ tool_name: n, tool_input: { command: t('papel', 'p-1a2b')[1].command } }, quien), n);
+});
+test('el portero tampoco deja salir por un enlace', { skip: WINDOWS && 'los enlaces piden permisos en Windows' }, () => {
+  const capturas = path.join(base, 'capt-enlace'), fuera = path.join(base, 'fuera-enlace.png'); mkdirSync(capturas); writeFileSync(fuera, ''); symlinkSync(fuera, path.join(capturas, 'enlace.png'));
+  assert.ok(existsSync(path.join(capturas, 'enlace.png'))); assert.ok(!capturaPermitida(path.join(capturas, 'enlace.png'), capturas));
 });
 test('una carpeta con espacios se escribe entre comillas, y las demás igual que siempre', () => { assert.equal(paraBash('/a/b.mjs'), '/a/b.mjs'); assert.equal(paraBash('/mi casa/$x'), "'/mi casa/$x'"); assert.equal(paraBash("/l'a"), "'/l'\\''a'"); });
 test('un socket con la ruta larguísima se va a la carpeta temporal', { skip: WINDOWS && 'en Windows es una tubería' }, () => { assert.equal(socketDe('/x/pasadas/'), '/x/pasadas/servicio.sock'); assert.ok(socketDe(`/${'x'.repeat(120)}/`).startsWith(tmpdir().replace(/\/$/, ''))); assert.notEqual(socketDe('/x/', 'a'), socketDe('/x/', 'b')); });
